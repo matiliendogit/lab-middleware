@@ -1,0 +1,19 @@
+# Datos de prueba reales o capturados: nunca a git
+datos-locales/
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Front React (web/): dependencias y compilado, se regeneran con npm
+node_modules/
+web/dist/
+src/LabMiddleware.Host/wwwroot/
+
+# Configuración local
+appsettings.Development.json
+appsettings.Production.json
+*.local.json

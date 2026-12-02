@@ -1,0 +1,271 @@
+# 11. Plan de implementación
+
+Versión 1, 30/11/2026; actualizado el 01/12 por el cambio de D31 (front React + API). Cómo construir el middleware descrito en [10](10-documento-final.md), en hitos chicos y verificables, con Claude Code y Visual Studio. Todavía no hay repositorio de código.
+
+## 1. Cómo se trabaja
+
+**Decisión de MATI (30/11):** todo el desarrollo (código, repositorio, commits, revisiones y pruebas) se hace en **su PC personal con Visual Studio y Claude Code**. Las pruebas locales usan mensajes que ya capturó ReceptorLis 2.1, reenviados por TCP como si los mandara el equipo, más un set sintético coherente con los PDF de ejemplo. Al final se instala en LABO-05.
+
+Este documento es **autocontenido**: Claude Code, en la PC de MATI, lo ejecuta hito por hito.
+
+### 1.1 Requisitos en la PC de desarrollo
+
+| Qué | Para qué |
+|---|---|
+| Windows 10/11 de 64 bits | Igual que LABO-05 |
+| .NET 10 SDK | Compilar y probar |
+| Visual Studio con soporte para .NET 10 (verificar en el instalador qué versión lo trae) | Editar y depurar el backend |
+| Node.js LTS (incluye npm) | Compilar y probar el front React. **Solo en la PC de desarrollo**: no se instala en LABO-05 |
+| Visual Studio Code (opcional) | Editar el front; Visual Studio también sirve |
+| Git | Repositorio local. GitHub privado es **opcional**, recomendado como copia de seguridad |
+| PostgreSQL **18** (la misma versión mayor que se instalará en LABO-05), solo en `localhost` | Base de desarrollo y pruebas de integración |
+| Claude Code | Ejecutar el plan |
+| Los registros crudos de ReceptorLis (`crudo_*.bin`) | Pruebas de reenvío. Van a `datos-locales/`, fuera de git, hasta anonimizarlos |
+
+### 1.2 Cómo arrancar
+
+**Hecho el 02/12:** el repositorio está en `d:\Proyectos\lab-middleware` (el contenido de `repo-inicial/` pasó a la raíz), vinculado al remoto privado `https://github.com/matiliendogit/lab-middleware.git`, con las ramas `main` y `develop` (flujo en `CLAUDE.md`). `.gitattributes` marca `*.bin` y `*.pdf` como binarios para que git no toque los mocks.
+
+**La base del repositorio no tiene el anexo A** ni el mensaje de ejemplo del §6: por decisión de MATI, esos mensajes reales anonimizados van en `datos-locales/base_anexoA_mensajes.md`. Si después cambia algún documento en el proyecto, copiarlo de nuevo, quitando otra vez ese anexo.
+
+**`datos-locales/` no vino en `repo-inicial/`:** se rearma desde la carpeta ReceptorLis de Drive. Los registros (`crudo_*.bin`, `legible_*.txt`) y la base original con el anexo A van a `datos-locales/capturas/`; de ahí salen `bs200e/anexoA_mensaje1..4.bin` (verificados contra `crudo_20261128_172.16.0.113.bin`, que pesa 1178 bytes = 297 + 289 + 297 + 295: es la concatenación de los 4 mensajes), los ACK del anexo B y el control del 5/11. Los PDF de ejemplo del laboratorio no están en Drive: MATI los copia a `datos-locales/pdf/` antes de H7. `crudo_20261128_127.0.0.1.bin` es del simulador viejo y no se usa (R38).
+
+Para cada hito: abrir Claude Code en la carpeta y pedir *"Leé CLAUDE.md y docs/10. Ejecutá el hito H<N> del docs/11."*, uno por vez.
+
+Las reglas para el código están en `CLAUDE.md`, incluido el **estilo**: legible para un programador junior, comentarios justos, SOLID y clean code **con criterio**: se abstrae solo donde hay una variación real (adaptador de equipo, entrada de pedidos, reloj, acceso a datos), no por regla.
+
+### 1.3 Datos de prueba
+
+| Set | Qué prueba | Dónde |
+|---|---|---|
+| **Anexo A** (4 mensajes reales anonimizados), **anexo B** (4 ACK reales) y control del 5/11 | Marco, parser, ACK byte a byte (R38) | `datos-locales/bs200e/` (ya listo, **fuera de git**) |
+| **Mocks sintéticos**: 6 escenarios con los protocolos 167541 y 167662 | Cruce de punta a punta: rutina, urgente, `DIL 1/5`, variante Wiener, `167604/5`, apellido que no coincide | `tests/mocks/bs200e/` (ya listo, **en git**; ver su README) |
+| **Capturas de ReceptorLis** | Volumen y casos reales; como sus protocolos no tienen PDF, prueban "esperando protocolo" y "sin asignar" | `datos-locales/capturas/` (**fuera de git**) |
+| **PDF**: mock generados por las pruebas imitando el formato real, y los 2 de ejemplo del laboratorio | Lector de protocolos | Mocks: generados en las pruebas (**en git** solo el código que los genera). Ejemplos: `datos-locales/pdf/` (**fuera de git**) |
+
+**Por qué hace falta el set sintético:** los mensajes capturados por ReceptorLis traen otros números de protocolo, que no coinciden con los PDF de ejemplo (167662 y 167541). Con solo esos datos, el cruce nunca asignaría nada. Los sintéticos tienen la misma estructura byte a byte que el mensaje real 1 (verificado al generarlos) y los números de los PDF.
+
+**Datos de prueba fuera del repositorio (decisión de MATI):** aunque el repositorio sea privado, no se sube ningún dato real o capturado, ni siquiera anonimizado. En git solo van los mocks sintéticos y la guía `tests/mocks/README.md`, que explica el formato y dónde poner cada archivo local. Las pruebas que usan `datos-locales/` llevan la categoría `DatosLocales` y se saltean solas si la carpeta no existe.
+
+**Anonimización:** `Bs200eSim anonymize` (H4) reemplaza `PID-5` y `OBR-2` por textos de la misma longitud. Sirve para compartir un caso concreto (por ejemplo, con quien ayude a depurar) sin exponer pacientes. El resultado también queda en `datos-locales/anonimizados/`, fuera de git.
+
+## 2. Estructura del repositorio (monorepo: .NET 10 + front React)
+
+```
+lab-middleware/
+├─ LabMiddleware.sln
+├─ CLAUDE.md                         reglas del proyecto
+├─ datos-locales/                    registros sin anonimizar (en .gitignore)
+├─ docs/                             copia de 00 a 11
+├─ src/
+│  ├─ LabMiddleware.Domain/          núcleo: protocolo, determinación, muestra, asignación,
+│  │                                 interpretación, reglas de cruce. Sin dependencias externas.
+│  ├─ LabMiddleware.Application/     casos de uso y puertos (interfaces): contrato común de
+│  │                                 adaptador IInstrumentAdapter (02 §3.1), IResultSink,
+│  │                                 IOrderSource, acceso a datos, IClock
+│  ├─ LabMiddleware.Instruments.Bs200e/         marco MLLP, ACK, parser HL7, lector de PID-5 y
+│  │                                 diario de solo agregado con escritura forzada a disco
+│  ├─ LabMiddleware.Orders.Pdf/      lector de protocolos (PdfPig) y sondeo de carpeta
+│  ├─ LabMiddleware.Persistence/     PostgreSQL (Npgsql + EF Core), migraciones, roles
+│  ├─ LabMiddleware.Reports/         hoja por protocolo (QuestPDF o alternativa)
+│  └─ LabMiddleware.Host/            ASP.NET Core (API REST, SignalR si hace falta,
+│                                    archivos del front en wwwroot) + servicio de Windows;
+│                                    arma todo, servicios en segundo plano, appsettings
+├─ web/                              front React + TypeScript (Vite) + MUI, se crea en H10
+│  ├─ src/api/                       cliente HTTP y tipos generados del contrato OpenAPI
+│  ├─ src/pages/                     una carpeta o archivo por pantalla de 07
+│  ├─ src/components/                componentes reutilizados de verdad
+│  └─ package.json                   `npm run build` deja el resultado en wwwroot del Host
+├─ api/openapi.json                  contrato de la API, generado y versionado en git
+├─ tools/
+│  ├─ Bs200eSim/                     consola: actúa como el BS-200E (send, replay, scenario)
+│  │                                 y anonimiza capturas (anonymize)
+│  └─ deploy/                        scripts PowerShell de instalación (H13)
+└─ tests/
+   ├─ mocks/                         mocks sintéticos del BS-200E y su guía (README)
+   ├─ LabMiddleware.Domain.Tests/
+   ├─ LabMiddleware.Instruments.Bs200e.Tests/
+   ├─ LabMiddleware.Orders.Pdf.Tests/
+   ├─ LabMiddleware.Persistence.Tests/     contra un PostgreSQL de prueba
+   └─ LabMiddleware.Scenarios.Tests/       escenarios de punta a punta (08 §2.3)
+```
+
+**Dependencias permitidas:** `Domain` no depende de nada. El front (`web/`) solo conoce la API (su contrato OpenAPI); no comparte código con .NET. `Application` depende de `Domain`. Los adaptadores, `Orders.Pdf`, `Persistence` y `Reports` dependen de `Application`. Solo `Host` conoce a todos. Así se cumple que el núcleo no conozca TCP, HL7 ni PDF ([02](02-arquitectura-general.md) §1).
+
+Se usan siete proyectos de código y no más: alcanza para mantener las fronteras sin construir de más (K11). **Decisión de MATI (02/12):** el contrato del adaptador vive en `Application` (es un puerto más) y el diario dentro de `Instruments.Bs200e`; cuando se sume un segundo equipo, el diario pasa a un proyecto propio para que lo compartan.
+
+## 3. Hitos
+
+Cada hito se puede probar **sin el equipo**. El criterio de terminado es verificable por alguien que no escribió el código.
+
+### H0. Repositorio y esqueleto
+- Solución, proyectos vacíos, `CLAUDE.md`, `docs/`, `.editorconfig`, `.gitignore`.
+- `.gitignore` con `datos-locales/`, `bin/`, `obj/` y archivos de configuración local.
+- Si MATI usa GitHub: repositorio **privado** y, opcionalmente, GitHub Actions en Windows.
+- `.gitignore` también con `web/node_modules/`, `web/dist/` y `src/LabMiddleware.Host/wwwroot/` (el front compilado no va a git). La carpeta `web/` se crea recién en H10.
+- **Terminado cuando:** `dotnet build` y `dotnet test` pasan en la PC de MATI y `git status` no muestra nada de `datos-locales/`.
+
+### H1. Datos de prueba: mocks y datos locales
+Los mocks ya están en el repositorio y `datos-locales/` se rearma desde Drive (§1.2). Este hito los verifica.
+- `tests/mocks/` al repositorio; `datos-locales/` al lado, fuera de git. Agregar el mapeo del doc 09 como semilla (JSON o CSV, en git: son códigos de configuración, no datos de pacientes). Un helper de pruebas que ubique `datos-locales/` y saltee la prueba si no existe.
+- **Pruebas (DatosLocales):** tamaños 297, 289, 297 y 295 bytes de los mensajes del anexo A; ningún `0x0A`; los ACK del anexo B empiezan con `0x0B` y terminan con `0x1C 0x0D`. **Pruebas (mocks):** cada mock tiene los mismos separadores por segmento que el equipo real (20, 31, 48, 18).
+- **Terminado cuando:** esas pruebas pasan en la PC de MATI, y con `datos-locales/` renombrada, las `DatosLocales` aparecen salteadas y el resto pasa.
+
+### H2. Marco y ACK (funciones puras)
+- Separador de mensajes por `<VT>`…`<FS><CR>` con búfer por conexión (R5). Constructor de ACK (R9, R13).
+- **Pruebas:** mensaje partido en 1, 2 y N bytes; 4 mensajes pegados; bytes fuera de marco; marco sin cierre; ACK byte a byte igual al anexo B salvo `MSH-7`.
+- **Terminado cuando:** pasan todas las pruebas de 08 §2.1 que tocan marco y ACK.
+
+### H3. Parser HL7 y lectura de `PID-5`
+- Campos por número, Latin-1, `MSH-16` primero, paciente contra control (R6, R7, R14). Valor como texto y decimal (R23, R24); un valor no numérico (`>`, `<`, texto) queda como texto y va a revisión. `OBX-7`, `OBX-8` y `OBX-11` se guardan siempre, aunque vengan vacíos (P-D9, P-D2). Horas y desfase (R28).
+- Lector de `PID-5`: protocolo, varios protocolos, `DIL 1/N`, texto extra, casos ambiguos ([04](04-adaptador-bs200e.md) §4.1).
+- **Pruebas:** los 4 mensajes campo por campo contra la tabla de la base §6; cultura `es-AR`; todos los ejemplos de `PID-5` de 04 §4.1 y 08 §2.3 (17 a 19).
+- **Terminado cuando:** las pruebas pasan con cultura invariante y `es-AR`.
+
+### H4. Receptor TCP, diario y herramienta `Bs200eSim`
+- Servidor TCP con puerto y lista de IP configurables (R1 a R3). Diario con escritura forzada antes del ACK (R8, R12). Registro de conexiones.
+- Herramienta de consola `tools/Bs200eSim`, que se conecta como el equipo:
+
+| Comando | Qué hace |
+|---|---|
+| `send <archivo.bin>` | Manda los mensajes de un fixture y espera cada ACK (hasta 5 s, como "Lím tiem espe respu" del equipo) |
+| `replay <crudo.bin>` | Lee un registro crudo de ReceptorLis, **separa los mensajes por el marco** (ignora bytes fuera de marco) y los reenvía uno por uno esperando el ACK. Informa cuántos envió, latencias y ACK recibidos |
+| `scenario <nombre>` | Manda un mock de `tests/mocks/bs200e/` |
+| `anonymize <entrada> <salida>` | Reemplaza `PID-5` y `OBR-2` de cada mensaje por un texto de la misma longitud (`900001` + relleno) y guarda el resultado. No toca nada más |
+
+  Opciones comunes: `--host`, `--port`, `--split N` (partir cada mensaje en lecturas de N bytes), `--concat` (pegar mensajes), `--delay ms`, `--no-ack-wait`, `--drop-after N` (cortar la conexión).
+
+- **[Supuesto] sobre el formato de `crudo_*.bin`:** la base dice que el anexo A son "copias byte a byte del registro crudo". Se asume que el archivo es la concatenación de lo recibido. Antes de programar `replay`, abrir un `crudo_*.bin` real con un visor hexadecimal y confirmarlo; si tiene encabezados propios de ReceptorLis, adaptar la lectura.
+- **Pruebas:** `send` de los 4 mensajes recibe 4 ACK; el diario contiene exactamente esos bytes; una IP no autorizada se rechaza; la conexión sin tráfico no se cierra; `anonymize` mantiene el tamaño de cada mensaje y la cantidad de separadores; `replay` de `anexoA_sesion_completa.bin` manda 4 mensajes.
+- **Terminado cuando:** con la herramienta en la misma PC, el ACK sale en menos de 40 ms (referencia de la base), los bytes del diario son idénticos a los fixtures, y un `crudo_*.bin` real de ReceptorLis se reenvía completo.
+
+### H5. Base de datos e ingesta
+- Esquema de [03](03-modelo-de-datos.md) con migraciones. Roles: aplicación sin `UPDATE`/`DELETE` sobre tablas inmutables; purga con otro rol.
+- Cola interna diario → núcleo; idempotencia por archivo y posición; recuperación al arrancar.
+- **Pruebas:** cortar el proceso entre el ACK y la base, reiniciar y verificar que el mensaje se procesa una sola vez; base detenida durante la recepción, los ACK siguen saliendo (08 §2.2).
+- **Terminado cuando:** pasan las pruebas de durabilidad de 08 §2.2.
+
+### H6. Catálogo y mapeo
+- Carga inicial desde el doc 09 (46 pruebas, variantes, tipo, verificado o no) y del catálogo de prácticas con el hepatograma.
+- **Terminado cuando:** cada código del doc 09 resuelve a su determinación o a "sin verificar", y un código desconocido no falla.
+
+### H7. Lector de protocolos PDF
+- Sondeo de carpeta, estabilidad, copia local, hash, lectura por rótulos, validación estricta, rechazo con motivo ([05](05-entrada-de-protocolos-pdf.md)).
+- **Pruebas:** PDF **mock** generados en la prueba imitando el formato de 05 §2 (167541 y 167662) dan exactamente los campos y estudios esperados; otro mock con el nombre del paciente más largo (columna derecha corrida); archivo a medio copiar; mismo protocolo impreso dos veces. **DatosLocales:** los 2 PDF de ejemplo del laboratorio dan lo mismo que sus mocks.
+- **Terminado cuando:** pasan esas pruebas y la idempotencia funciona con una carpeta local que simula la compartida.
+
+### H8. Cruce y asignación
+- Agrupación, asignación solo exacta y única (D30), esperando protocolo, sin asignar con sugerencias, varios protocolos, dilución propuesta, duplicados, variantes, calculadas y LDL ([06](06-cruce-y-asignacion.md)).
+- **Pruebas:** los escenarios 1 a 20 de 08 §2.3, combinando los mocks del BS-200E y los PDF mock, en los dos órdenes de llegada (PDF antes y después de los mensajes). Además, `replay` de una captura de ReceptorLis (`datos-locales/`, prueba manual): todo debe quedar en "esperando protocolo" o "sin asignar", nada asignado por error.
+- **Dilución automática (D33):** prueba con un mock sintético que manda dos resultados de la misma prueba y la misma muestra (simula una dilución automática del equipo): ambos se guardan, va a revisión sin preseleccionar y la hoja lo muestra pendiente; si después llega `DIL 1/N` de esa muestra, se preselecciona la manual. Cuando H14 muestre los bytes reales, se reemplaza el mock por uno basado en ellos.
+- **Terminado cuando:** pasan los 20 escenarios y la prueba de dilución automática.
+
+### H9. Interpretación, ediciones y auditoría
+- Versiones de valor, factor de dilución, motivos, marca, historial, operador opcional, control de concurrencia entre puestos.
+- **Pruebas:** factor sobre varios resultados; volver atrás; dos ediciones simultáneas (la segunda recibe aviso); calculada a revisión al editar un operando.
+- **Terminado cuando:** ninguna edición toca la capa inmutable (verificado con los permisos de la base).
+
+### H10. API y web interna (front React)
+Se hace en dos partes, en este orden: primero la API (se prueba sola, sin front) y después el front. Los componentes son **MUI** con el tema de [07](07-interfaz-y-salida.md) §1.1 (D32). Al empezar el hito, MATI confirma si hace falta SignalR.
+
+**10a. API REST** (en `LabMiddleware.Host`, controladores o *minimal APIs*, lo que resulte más legible):
+
+| Pantalla de [07](07-interfaz-y-salida.md) | Endpoints (orientativos) |
+|---|---|
+| Estado (§2.1) | `GET /api/estado` |
+| Protocolos y detalle (§2.2) | `GET /api/protocolos?filtro=`, `GET /api/protocolos/{numero}` |
+| Acciones sobre resultados (§2.2) | `POST /api/resultados/{id}/factor`, `/correccion`, `/dudoso`, `/elegir`, `/desasignar`; `GET /api/resultados/{id}/historial` |
+| Sin asignar y revisión (§2.3) | `GET /api/bandeja?tipo=sin-asignar\|revision\|esperando`, `POST /api/bandeja/{id}/asignar`, `/unir`, `/descartar` |
+| Muestras del equipo (§2.4) | `GET /api/muestras` |
+| Controles (§2.5) | `GET /api/controles` |
+| Configuración (§2.6) | `GET`/`PUT /api/config/mapeo`, `/equipo`, `/carpeta-pdf`, `/motivos`, `/retencion` |
+| Hoja (H11) | `GET /api/protocolos/{numero}/hoja.pdf` (se completa en H11) |
+
+- Objetos de transferencia (DTO) propios de la API, separados de las entidades del dominio. Valores de resultados como **texto** ya formateado con coma (D21), nunca como número JSON (K28).
+- Contrato **OpenAPI** generado por ASP.NET Core y guardado en `api/openapi.json`; si cambia, el cambio se ve en el commit.
+- Conflicto de edición entre puestos (H9): la acción manda la versión que vio el operador; si cambió, la API responde `409` con el valor nuevo.
+- Tiempo real: si se confirma, un *hub* de SignalR que solo avisa "cambió X" (protocolo, bandeja, estado); el front vuelve a pedir a la API. Si no, consulta cada pocos segundos.
+- **Pruebas de la API:** pruebas de integración con `WebApplicationFactory` contra el PostgreSQL de prueba: cada endpoint del cuadro, un `409` por edición simultánea, un valor `0,85` que sale como texto igual con cultura `es-AR` e invariante.
+
+**10b. Front React** (carpeta `web/`):
+- Vite + React + TypeScript (`strict`). **MUI** (`@mui/material`, `@mui/icons-material`) con el tema de 07 §1.1 copiado en `web/src/theme.ts` y aplicado con `ThemeProvider` y `CssBaseline` (D32). Para las tablas grandes, el `Table` de MUI; `DataGrid` solo si hace falta ordenar y filtrar mucho, y en su versión gratuita. Ruteo con React Router; una página por pantalla de 07. Datos del servidor con una sola herramienta (sugerida: TanStack Query, que también simplifica volver a pedir datos después de un aviso). Sin gestor de estado global.
+- Tipos del cliente generados desde `api/openapi.json` (por ejemplo, con `openapi-typescript`), no escritos a mano (K29).
+- Desarrollo: `npm run dev` con el *proxy* de Vite hacia la API local. Producción: `npm run build` deja los archivos en `src/LabMiddleware.Host/wwwroot`, que la API sirve junto con un *fallback* a `index.html` para las rutas del front.
+- **Pruebas del front:** Vitest solo para funciones con lógica de presentación (por ejemplo, filtros o armado de una fila); `npm run lint` y `npm run build` sin errores.
+
+- **Prueba manual guiada:** con `Bs200eSim` y los PDF de ejemplo en una carpeta local que hace de carpeta compartida, un operador sigue un guion (asignar, diluir, elegir repetición, confirmar `167604/5`) desde dos navegadores a la vez; lo que hace uno aparece en el otro sin recargar.
+- **Terminado cuando:** pasan las pruebas de la API, todas las pantallas usan el tema de 07 §1.1 sin colores sueltos en los componentes, el front compila sin errores ni advertencias del linter, el guion se completa sin consultar la base a mano, y `dotnet publish` del Host incluye el front compilado.
+
+### H11. Hoja por protocolo
+- Verificar la licencia de QuestPDF **antes de empezar** (K13).
+- Hoja de 07 §3: orden del PDF, coma decimal, marca única, pendientes, PARCIAL, versión.
+- **Pruebas:** comparación de la hoja generada con una referencia aprobada para el protocolo 167541 ficticio.
+- **Terminado cuando:** MATI aprueba la hoja de referencia.
+
+### H12. Retención y backups
+- Purga por jornada (D20) al inicio de cada jornada y al arrancar si quedó pendiente. Script de backup con `pg_dump` y tarea programada.
+- **Pruebas:** reloj simulado: resultado de las 6:50 se conserva hasta la jornada D+2; lo sin asignar no se purga; restaurar un backup en una base vacía.
+- **Terminado cuando:** pasan las pruebas y el backup se restaura.
+
+### H13. Empaquetado y despliegue en LABO-05 (sin el equipo)
+- En la PC de MATI: primero el front (`npm ci` y `npm run build` en `web/`, que deja los archivos en `wwwroot` del Host), después la publicación `self-contained` para `win-x64` (`dotnet publish src/LabMiddleware.Host -c Release -r win-x64 --self-contained`). Un script en `tools/deploy/` hace los dos pasos en orden, para no publicar nunca un front viejo. Scripts de instalación en `tools/deploy/` (§4).
+- Llevar a LABO-05: la carpeta publicada (ya incluye el front), los scripts, el instalador de PostgreSQL y `Bs200eSim`. No hace falta Visual Studio, el SDK de .NET ni Node.js en LABO-05.
+- Instalar siguiendo el checklist de §4.2, **con ReceptorLis 2.1 todavía activo**, en otro puerto (por ejemplo 5151) para no interferir con la rutina.
+- **Pruebas:** `Bs200eSim` desde la PC de MATI (o desde otra PC de la LAN) manda los sintéticos a LABO-05:5151; los puestos abren la web; se lee un PDF desde la carpeta compartida real.
+- **Terminado cuando:** todo lo anterior funciona en LABO-05 y el servicio sobrevive a un reinicio de la PC.
+
+### H14. Sesión de prueba con el equipo
+Con el BS-200E **fuera de la rutina** ([08](08-pruebas-y-riesgos.md) §2.5):
+1. Detener y deshabilitar ReceptorLis 2.1. Cambiar el middleware al puerto 5150.
+2. Verificar en el equipo: IP 172.16.0.187, puerto 5150, "Habilitar LIS" marcado.
+3. Correr muestras de prueba (con PDF de protocolos de prueba en la carpeta compartida) que cubran: rutina normal, `DIL 1/5`, `167604/5`, una repetición, una dilución automática forzada, una orina de 24 h con clearance, una LDL calculada y una directa, un control de albúmina, "Cód bar" vacío, un nombre con tilde o ñ.
+   **Prioridad:** la dilución automática forzada (P-D2, D33). Guardar todos los bytes de esa muestra en `datos-locales/` y anotar cuántos mensajes llegaron, cuándo y con qué `OBX-5`, `OBX-8` y `OBX-11`.
+4. Detener el middleware con un resultado en curso y observar qué hace el equipo sin ACK.
+5. Anotar cada hallazgo en la base técnica y en los documentos; ajustar el parser si hace falta.
+- **Terminado cuando:** los pendientes de [10](10-documento-final.md) §4.1 están resueltos o reprogramados con motivo.
+
+### H15. Marcha en paralelo
+- Días de rutina usando la hoja del middleware **y** los tickets del equipo, comparando cada valor (08 §2.6).
+- **Terminado cuando:** el laboratorio decide dejar los tickets. Plan de vuelta atrás: detener el servicio y volver a habilitar ReceptorLis 2.1.
+
+## 4. Despliegue en la PC host
+
+### 4.1 ¿Es portable?
+
+El programa sí: la publicación `self-contained` incluye .NET y el front React ya compilado (archivos estáticos), así que **no hay que instalar .NET ni Node.js** en LABO-05; se copia una carpeta. Pero el sistema completo **no es portable** en el sentido de "copiar y usar": necesita una configuración única en la PC (base de datos, servicio, firewall, permisos sobre la carpeta compartida). Esa configuración se hace con un script de PowerShell del repositorio, para que mudarse de PC sea repetir el script y copiar la configuración (D29).
+
+### 4.2 Checklist de instalación
+
+| # | Paso | Cómo se verifica |
+|---|---|---|
+| 1 | Confirmar Windows 10 de 64 bits actualizado y espacio en disco | `winver`, propiedades del sistema |
+| 2 | **IP fija** 172.16.0.187 en LABO-05 (no DHCP) | `ipconfig /all` |
+| 3 | Sincronización de hora con un servidor de la red o de Windows | `w32tm /query /status` |
+| 4 | Energía: sin suspensión ni hibernación; UPS si hay | Plan de energía |
+| 5 | Instalar **PostgreSQL** (versión mayor vigente para Windows 10, instalador oficial) como servicio, escuchando solo en `localhost` | Servicio en ejecución; `psql` conecta solo localmente |
+| 6 | Crear base y roles (aplicación y purga) con el script | El rol de aplicación no puede borrar en tablas inmutables |
+| 7 | Crear carpetas: `C:\LabMiddleware\app`, `diario`, `pdf-copias`, `logs`, `backups` | Existen y el servicio puede escribir |
+| 8 | Copiar la publicación `self-contained` a `app` (incluye el front compilado en `app\wwwroot`). **No** instalar Node.js, IIS ni otro servidor web | `LabMiddleware.Host.exe --version`; existe `app\wwwroot\index.html` |
+| 9 | Completar `appsettings.Production.json`: puerto del equipo (5150), IP autorizadas (172.16.0.113), ruta UNC de la carpeta de PDF, puerto web (por ejemplo 8080), cadena de conexión, hora de jornada (07:00) | Revisión del archivo |
+| 10 | **Cuenta del servicio:** una cuenta de Windows con permiso de **lectura** sobre la carpeta compartida de PDF. La cuenta por defecto del sistema (LocalSystem) normalmente no puede leer carpetas de red | El servicio lista la carpeta (pantalla de estado) |
+| 11 | Registrar el **servicio de Windows**: inicio automático (retrasado), reinicio automático ante fallas | `sc.exe query`, reiniciar la PC y verificar |
+| 12 | **Firewall:** entrada TCP 5150 solo desde 172.16.0.113; entrada del puerto web solo desde la red de los puestos | Simulador desde otra PC rechazado en 5150; web accesible desde los puestos |
+| 13 | **Apagar ReceptorLis 2.1** y deshabilitar su inicio automático (en H14, no antes). Dejarlo instalado como vuelta atrás | Puerto 5150 libre antes de iniciar el middleware (`netstat -ano`) |
+| 14 | Backup diario con `pg_dump` como tarea programada, a otro disco o PC | Restauración de prueba |
+| 15 | Acceso directo a `http://LABO-05:8080` en los 4 puestos (navegador actual: Chrome o Edge) | Se abre la web en cada puesto y `http://LABO-05:8080/api/estado` responde |
+| 16 | Actualizaciones de Windows fuera del horario de trabajo | Configuración de Windows Update |
+
+### 4.3 Actualizar una versión
+Detener el servicio (con el equipo en espera), hacer backup, reemplazar `app` (backend y front van juntos en la misma publicación), aplicar migraciones, iniciar, verificar estado. Mientras el servicio está detenido el equipo no recibe ACK: qué hace en ese caso se ve en H14.
+
+## 5. Orden y paralelismo
+
+```mermaid
+flowchart LR
+  H0 --> H1 --> H2 --> H3 --> H4 --> H5
+  H1 --> H7
+  H5 --> H6 --> H8
+  H7 --> H8 --> H9 --> H10 --> H11 --> H12 --> H13 --> H14 --> H15
+```
+
+H2 a H4 (equipo) y H7 (PDF) son independientes y pueden avanzar en paralelo después de H1. Sin estimaciones de tiempo: dependen de cuánto se pueda dedicar y de las revisiones.

@@ -1,0 +1,4 @@
+* text=auto
+# Mensajes HL7 y PDF: byte a byte, sin conversión de fin de línea (R8, R38)
+*.bin binary
+*.pdf binary
