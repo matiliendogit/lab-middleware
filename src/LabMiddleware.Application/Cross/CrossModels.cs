@@ -1,6 +1,8 @@
 using LabMiddleware.Application.Orders;
 using LabMiddleware.Domain.Catalog;
+using LabMiddleware.Domain.Cross;
 using LabMiddleware.Domain.Protocols;
+using LabMiddleware.Domain.Samples;
 
 namespace LabMiddleware.Application.Cross;
 
@@ -37,22 +39,37 @@ public enum ProtocolDocumentRelation
     ChangedContent,
 }
 
-/// <summary>Tipos de caso de revisión (doc 03 <c>caso_revision.tipo</c>). Los de resultados llegan en H8b y H8c.</summary>
-public enum ReviewCaseType
-{
-    /// <summary>El PDF no pasó la validación (doc 05 §4).</summary>
-    PdfRejected,
-
-    /// <summary>Se reimprimió un protocolo con otro pedido (doc 05 §6).</summary>
-    ProtocolReprintedWithChanges,
-
-    /// <summary>El protocolo pide prácticas que no están en el catálogo (doc 05 §6).</summary>
-    UnknownPractice,
-}
-
 /// <summary>
-/// Un caso por abrir. Se refiere a un protocolo, a un PDF, o a los dos. No se abren dos casos abiertos iguales
+/// Un caso por abrir, con sus referencias (las que correspondan al tipo). No se abren dos casos abiertos iguales
 /// (mismo tipo y mismas referencias): volver a procesar no los duplica.
 /// </summary>
 /// <param name="Reason">Por qué, en texto para el operador.</param>
-public sealed record NewReviewCase(ReviewCaseType Type, string Reason, long? ProtocolId = null, long? PdfDocumentId = null);
+/// <param name="Proposal">Lo que se le propone al operador; null si no hay nada que proponer.</param>
+public sealed record NewReviewCase(
+    ReviewCaseType Type,
+    string Reason,
+    long? ProtocolId = null,
+    long? PdfDocumentId = null,
+    long? ReceivedResultId = null,
+    long? DeviceSampleId = null,
+    long? RawMessageId = null,
+    long? DeterminationId = null,
+    CaseProposal? Proposal = null);
+
+/// <summary>Un resultado recibido que todavía no se agrupó en una muestra.</summary>
+public sealed record UngroupedResult(
+    long ResultId,
+    SampleKey Sample,
+    IReadOnlyList<SampleIdentificationIssue> IdentificationIssues);
+
+/// <summary>Configuración del cruce, sección <c>Cross</c> de appsettings.</summary>
+public sealed class CrossOptions
+{
+    public const string SectionName = "Cross";
+
+    /// <summary>
+    /// Cuánto se espera el protocolo antes de pasar el resultado a "sin asignar" (doc 06 §3; decisión de MATI,
+    /// 03/12: 2 h). Si el PDF llega después, el resultado se vuelve a cruzar igual.
+    /// </summary>
+    public int AwaitingProtocolTimeoutMinutes { get; set; } = 120;
+}

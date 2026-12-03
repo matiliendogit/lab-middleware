@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace LabMiddleware.Instruments.Bs200e.Tests.TestData;
+namespace LabMiddleware.TestSupport;
 
 /// <summary>
 /// Mensajes copiados del texto de la base (docs/base_recepcion_BS-200E.md), que sí está en el repositorio.

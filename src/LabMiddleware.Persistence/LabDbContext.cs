@@ -35,6 +35,12 @@ public sealed class LabDbContext(DbContextOptions<LabDbContext> options) : DbCon
 
     public DbSet<ReviewCase> ReviewCases => Set<ReviewCase>();
 
+    public DbSet<DeviceSample> DeviceSamples => Set<DeviceSample>();
+
+    public DbSet<SampleResult> SampleResults => Set<SampleResult>();
+
+    public DbSet<ResultAssignment> ResultAssignments => Set<ResultAssignment>();
+
     /// <summary>El id de un equipo de la tabla <c>device</c>. Si no está, es un error de configuración.</summary>
     public async Task<int> GetDeviceIdAsync(string deviceName, CancellationToken cancellationToken)
     {
