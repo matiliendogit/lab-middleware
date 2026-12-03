@@ -20,6 +20,21 @@ public sealed record ExpandedDetermination(
 /// </summary>
 public static class ProtocolExpander
 {
+    /// <summary>Los códigos pedidos que no están en el catálogo: se guardan igual y abren un caso (doc 05 §6).</summary>
+    public static List<string> UnknownPracticeCodes(IReadOnlyList<ExpandedDetermination> determinations)
+    {
+        var codes = new List<string>();
+        foreach (ExpandedDetermination determination in determinations)
+        {
+            if (determination.State == DeterminationState.UnknownPractice)
+            {
+                codes.Add(determination.PracticeCode);
+            }
+        }
+
+        return codes;
+    }
+
     public static List<ExpandedDetermination> Expand(
         IReadOnlyList<RequestedPractice> practices, PracticeCatalog practiceCatalog, TestCatalog testCatalog)
     {

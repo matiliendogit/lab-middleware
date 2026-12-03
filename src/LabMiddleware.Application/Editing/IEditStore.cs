@@ -21,6 +21,18 @@ public interface IEditStore
     /// <summary>Las calculadas por el equipo asignadas en esos protocolos (para avisar si cambió un operando).</summary>
     Task<IReadOnlyList<AssignedCalculatedResult>> GetAssignedCalculatedResultsAsync(IReadOnlyList<long> protocolIds, CancellationToken cancellationToken);
 
+    /// <summary>Los casos abiertos sobre esos resultados (no los de su muestra ni los de su determinación).</summary>
+    Task<IReadOnlyList<CaseInfo>> GetOpenResultCasesAsync(IReadOnlyList<long> resultIds, CancellationToken cancellationToken);
+
+    /// <summary>La muestra con sus resultados y sus casos abiertos, o null si no existe.</summary>
+    Task<SampleInfo?> GetSampleAsync(long sampleId, CancellationToken cancellationToken);
+
+    /// <summary>El protocolo con su versión y sus asignaciones vigentes, o null si no existe.</summary>
+    Task<ProtocolInfo?> GetProtocolAsync(long protocolId, CancellationToken cancellationToken);
+
+    /// <summary>Si ya hay un protocolo con ese número vigente (D27).</summary>
+    Task<bool> ProtocolNumberExistsAsync(string number, CancellationToken cancellationToken);
+
     /// <summary>Las versiones del valor de un resultado, de la primera a la última.</summary>
     Task<IReadOnlyList<ValueVersionView>> GetValueHistoryAsync(long resultId, CancellationToken cancellationToken);
 

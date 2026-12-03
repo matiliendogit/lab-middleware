@@ -59,6 +59,9 @@ public interface ICrossStore
     /// <summary>Los resultados agrupados sin asignación vigente y sin caso abierto propio ni de su muestra.</summary>
     Task<IReadOnlyList<ResultToCross>> GetPendingResultsAsync(CancellationToken cancellationToken);
 
+    /// <summary>Esos resultados como los ve el cruce, estén pendientes o no (para la asignación a mano, H9b).</summary>
+    Task<IReadOnlyList<ResultToCross>> GetResultsToCrossAsync(IReadOnlyList<long> resultIds, CancellationToken cancellationToken);
+
     /// <summary>Los protocolos existentes con esos números, en el mismo orden, con sus determinaciones y asignaciones.</summary>
     Task<IReadOnlyList<CandidateProtocol>> GetCandidateProtocolsAsync(IReadOnlyList<string> protocolNumbers, CancellationToken cancellationToken);
 

@@ -93,6 +93,18 @@ public sealed class CrossWorker(ICrossStore store, CrossOptions options, TimePro
             return;
         }
 
+        // Un protocolo creado a mano (H9b) no tiene pedido del PDF para comparar: el operador revisa que coincidan.
+        if (existing.SourceOrder is null)
+        {
+            var manualCase = new NewReviewCase(
+                ReviewCaseType.ProtocolReprintedWithChanges,
+                "Llegó el PDF de un protocolo creado a mano: revisar que el pedido coincida. El protocolo no se cambió.",
+                existing.Id,
+                pdfDocumentId);
+            await store.RegisterReprintAsync(pdfDocumentId, existing.Id, ProtocolDocumentRelation.ChangedContent, manualCase, cancellationToken);
+            return;
+        }
+
         // Doc 05 §6: otra impresión del mismo protocolo. No se pisa nada de lo que ya existe.
         if (HasSameRequest(existing.SourceOrder, order))
         {
@@ -119,7 +131,7 @@ public sealed class CrossWorker(ICrossStore store, CrossOptions options, TimePro
         List<ExpandedDetermination> determinations = ProtocolExpander.Expand(requested, catalogs.Practices, catalogs.Tests);
         var cases = new List<NewReviewCase>();
 
-        List<string> unknownCodes = FindUnknownPracticeCodes(determinations);
+        List<string> unknownCodes = ProtocolExpander.UnknownPracticeCodes(determinations);
         if (unknownCodes.Count > 0)
         {
             // Doc 05 §6: se guarda igual y se avisa para completar el catálogo. El protocolo lo completa la base.
@@ -256,20 +268,6 @@ public sealed class CrossWorker(ICrossStore store, CrossOptions options, TimePro
         IReadOnlyList<CandidateProtocol> similarProtocols = await store.GetCandidateProtocolsAsync(similarNumbers, cancellationToken);
         MappedTest? test = catalogs.Tests.Resolve(result.TestCode).Test;
         return ProtocolSuggestions.Build(result, test, similarProtocols);
-    }
-
-    private static List<string> FindUnknownPracticeCodes(List<ExpandedDetermination> determinations)
-    {
-        var codes = new List<string>();
-        foreach (ExpandedDetermination determination in determinations)
-        {
-            if (determination.State == DeterminationState.UnknownPractice)
-            {
-                codes.Add(determination.PracticeCode);
-            }
-        }
-
-        return codes;
     }
 
     /// <summary>

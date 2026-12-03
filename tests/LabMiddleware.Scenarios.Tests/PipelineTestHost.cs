@@ -42,17 +42,24 @@ internal sealed class PipelineTestHost : IAsyncDisposable
         _pdfPoller = new PdfFolderPoller(pdfOptions, new ReceivedPdfStore(factory), TimeProvider.System, NullLogger<PdfFolderPoller>.Instance);
 
         // El cruce usa el reloj del receptor: así la espera del protocolo se mide contra la hora de llegada.
-        _cross = new CrossWorker(new CrossStore(factory, receiver.Clock), new CrossOptions(), receiver.Clock, NullLogger<CrossWorker>.Instance);
+        var crossStore = new CrossStore(factory, receiver.Clock);
+        _cross = new CrossWorker(crossStore, new CrossOptions(), receiver.Clock, NullLogger<CrossWorker>.Instance);
 
         // Las acciones del operador (H9), como las va a llamar la API (H10).
         var editStore = new EditStore(factory, receiver.Clock);
         Values = new ResultValueEditor(editStore);
         Reviews = new ReviewActions(editStore, Values);
+        Assignments = new AssignmentActions(crossStore, editStore);
+        Protocols = new ProtocolActions(crossStore, editStore);
     }
 
     public ResultValueEditor Values { get; }
 
     public ReviewActions Reviews { get; }
+
+    public AssignmentActions Assignments { get; }
+
+    public ProtocolActions Protocols { get; }
 
     public FixedTimeProvider Clock => _receiver.Clock;
 
@@ -158,6 +165,34 @@ internal sealed class PipelineTestHost : IAsyncDisposable
     {
         await using LabDbContext db = TestDatabase.CreateContext(DatabaseSetUp.Connections.Owner);
         return await db.AuditEvents.OrderBy(e => e.Id).Select(e => e.Action).ToListAsync();
+    }
+
+    /// <summary>El protocolo con ese número vigente, con su versión.</summary>
+    public static async Task<Protocol> ProtocolAsync(string number)
+    {
+        await using LabDbContext db = TestDatabase.CreateContext(DatabaseSetUp.Connections.Owner);
+        return await db.Protocols.SingleAsync(p => p.Number == number);
+    }
+
+    /// <summary>La asignación vigente del resultado, o null.</summary>
+    public static async Task<ResultAssignment?> CurrentAssignmentAsync(long resultId)
+    {
+        await using LabDbContext db = TestDatabase.CreateContext(DatabaseSetUp.Connections.Owner);
+        return await db.ResultAssignments.SingleOrDefaultAsync(a => a.ReceivedResultId == resultId && a.IsCurrent);
+    }
+
+    /// <summary>La muestra del equipo en la que quedó el resultado.</summary>
+    public static async Task<long> SampleIdOfAsync(long resultId)
+    {
+        await using LabDbContext db = TestDatabase.CreateContext(DatabaseSetUp.Connections.Owner);
+        return await db.SampleResults.Where(link => link.ReceivedResultId == resultId).Select(link => link.DeviceSampleId).SingleAsync();
+    }
+
+    /// <summary>Un caso por id, con su estado y su versión.</summary>
+    public static async Task<ReviewCase> CaseAsync(long caseId)
+    {
+        await using LabDbContext db = TestDatabase.CreateContext(DatabaseSetUp.Connections.Owner);
+        return await db.ReviewCases.SingleAsync(c => c.Id == caseId);
     }
 
     /// <summary>Un resumen (md5) de todas las filas de la capa inmutable: si una edición la tocara, cambiaría.</summary>

@@ -11,6 +11,9 @@ public static class CrossRules
 {
     public const string ExactUniqueRule = "ExactUnique";
 
+    /// <summary>La asignación la hizo el operador (doc 06 §4).</summary>
+    public const string ManualRule = "Manual";
+
     /// <param name="protocols">Los protocolos existentes cuyo número aparece en el PID-5 (pueden faltar algunos o todos).</param>
     /// <param name="awaitingTimeout">Cuánto se espera el protocolo antes de pasar a "sin asignar" (decisión de MATI: 2 h).</param>
     public static CrossDecision Evaluate(
@@ -77,7 +80,33 @@ public static class CrossRules
             return Case(ReviewCaseType.TestNotRequested, reason, new CaseProposal([protocol.Number]));
         }
 
-        return AssignTo(determination, result, resolution.Test, tests);
+        return AssignTo(determination, result, resolution.Test, tests, ExactUniqueRule);
+    }
+
+    /// <summary>
+    /// El operador asigna el resultado a un protocolo (doc 06 §4). Decide él: no se miran el apellido, la variante
+    /// inactiva, la retransmisión ni el valor. Pero la determinación sale siempre del mapeo, por código exacto
+    /// (regla 8), así que se rechaza un código sin mapeo o una prueba que el protocolo no pide. Los duplicados, las
+    /// diluciones y los criterios de las calculadas se tratan igual que en el cruce automático.
+    /// </summary>
+    /// <returns>La asignación, o un <see cref="OpenResultCase"/> con el motivo por el que no se puede.</returns>
+    public static CrossDecision EvaluateManual(ResultToCross result, TestCatalog tests, CandidateProtocol protocol)
+    {
+        TestResolution resolution = tests.Resolve(result.TestCode);
+        if (resolution.Test is null)
+        {
+            var proposal = new CaseProposal([protocol.Number], protocol.Number, resolution.SimilarTestCode);
+            return Case(ReviewCaseType.UnknownTestCode, $"El código de prueba {result.TestCode} no está en el mapeo.", proposal);
+        }
+
+        CandidateDetermination? determination = FindDetermination(protocol, resolution.Test);
+        if (determination is null)
+        {
+            string reason = $"El protocolo {protocol.Number} no pide {resolution.Test.TestName}.";
+            return Case(ReviewCaseType.TestNotRequested, reason, new CaseProposal([protocol.Number], protocol.Number));
+        }
+
+        return AssignTo(determination, result, resolution.Test, tests, ManualRule);
     }
 
     private static CrossDecision AwaitOrGiveUp(ResultToCross result, IReadOnlyList<string> numbers, DateTimeOffset now, TimeSpan awaitingTimeout)
@@ -113,7 +142,7 @@ public static class CrossRules
     /// Asigna. Si la determinación ya tenía resultados, es un duplicado (R18): se conservan todos y el operador elige.
     /// Si el resultado viene de una dilución manual, el factor se confirma (D25).
     /// </summary>
-    private static AssignResult AssignTo(CandidateDetermination determination, ResultToCross result, MappedTest test, TestCatalog tests)
+    private static AssignResult AssignTo(CandidateDetermination determination, ResultToCross result, MappedTest test, TestCatalog tests, string rule)
     {
         bool isManualDilution = result.Identification.DilutionText is not null;
 
@@ -122,7 +151,7 @@ public static class CrossRules
             var allResults = new List<AssignedResult>(determination.AssignedResults) { new(result.ResultId, isManualDilution, result.TestCode) };
             var proposal = new CaseProposal([], ResultIds: ResultIdsOf(allResults), PreselectedResultId: PreselectFromDuplicates(allResults, tests));
             var duplicate = new DeterminationCase(ReviewCaseType.Duplicate, "La determinación tiene más de un resultado.", proposal);
-            return new AssignResult(determination.Id, ExactUniqueRule, DeterminationState.InReview, duplicate);
+            return new AssignResult(determination.Id, rule, DeterminationState.InReview, duplicate);
         }
 
         if (isManualDilution)
@@ -130,17 +159,17 @@ public static class CrossRules
             var proposal = new CaseProposal([], ResultIds: [result.ResultId], PreselectedResultId: result.ResultId);
             string reason = $"Dilución {result.Identification.DilutionText}: confirmar el factor ×{result.Identification.ProposedDilutionFactor}.";
             var dilution = new DeterminationCase(ReviewCaseType.DilutionToConfirm, reason, proposal);
-            return new AssignResult(determination.Id, ExactUniqueRule, DeterminationState.InReview, dilution);
+            return new AssignResult(determination.Id, rule, DeterminationState.InReview, dilution);
         }
 
         // D23: una calculada por el equipo se usa, pero si no cumple el criterio del laboratorio queda en revisión.
         DeterminationCase? calculatedCase = CalculatedTestRules.Check(test, result, tests);
         if (calculatedCase is not null)
         {
-            return new AssignResult(determination.Id, ExactUniqueRule, DeterminationState.InReview, calculatedCase);
+            return new AssignResult(determination.Id, rule, DeterminationState.InReview, calculatedCase);
         }
 
-        return new AssignResult(determination.Id, ExactUniqueRule, DeterminationState.Received, Case: null);
+        return new AssignResult(determination.Id, rule, DeterminationState.Received, Case: null);
     }
 
     /// <summary>

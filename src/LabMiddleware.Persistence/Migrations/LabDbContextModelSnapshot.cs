@@ -355,6 +355,20 @@ namespace LabMiddleware.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("number");
 
+                    b.Property<DateTimeOffset>("NumberSetAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("number_set_at");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("origin");
+
+                    b.Property<string>("OriginalNumber")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("original_number");
+
                     b.Property<string>("PatientJson")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -364,6 +378,12 @@ namespace LabMiddleware.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("time_text");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id")
                         .HasName("pk_protocol");

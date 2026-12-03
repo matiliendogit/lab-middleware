@@ -387,6 +387,15 @@ Los nombres de este documento son conceptuales; en la base van en inglés y en s
 - **Versión para la concurrencia:** `protocol_determination` y `review_case` usan `xmin` de PostgreSQL, que no suma columnas y cambia con cada `UPDATE`.
 - **Permisos:** `lab_app` lee e inserta en `result_value_version` y `audit_event`, pero no puede modificar ni borrar. `lab_purge` lee y borra.
 
+**Protocolos manuales y edición (H9b, 03/12).**
+- **`protocol`** suma:
+  - `original_number` (`numero_original`); `number` es el vigente;
+  - `origin` (`Pdf` o `Manual`);
+  - `number_set_at`: desde cuándo tiene el número vigente, para volver a evaluar los "protocolo no encontrado";
+  - su versión en `xmin`.
+- **No se agrega `paciente_original`:** el de un PDF queda en `pdf_document.order_json`, y el de un protocolo manual, en su evento de creación en `audit_event`.
+- **`review_case.status = Discarded`:** lo que el operador descartó no se vuelve a cruzar.
+
 **El estado de un resultado no se guarda: sale de los datos.**
 - **Asignado:** tiene una asignación vigente.
 - **Sin asignar o en revisión:** tiene un caso abierto, propio o de su muestra.
