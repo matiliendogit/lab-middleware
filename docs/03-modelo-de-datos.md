@@ -363,6 +363,21 @@ Los nombres de este documento son conceptuales; en la base van en inglés y en s
   - `sugerencias` (`proposal`) llega en H8b.
 - **Permisos de estas tablas:** `lab_app` lee, inserta y modifica, pero no borra; `lab_purge` lee y borra.
 
+**Muestras y asignaciones (H8b, 03/12).**
+
+| Doc 03 | Tabla | Qué cambia |
+|---|---|---|
+| `muestra_equipo` | `device_sample` | Clave única de R21: equipo, `OBR-3`, `OBR-7` y `PID-5`. `protocolo_extraido`, `jornada` y `jornada_ultima_actividad` no se crean: el protocolo está en cada resultado y la jornada llega en H12 |
+| (nueva) | `sample_result` | En qué muestra está cada resultado. Así `resultado_recibido` sigue siendo inmutable |
+| `asignacion` | `result_assignment` | Índice único parcial: una sola asignación vigente por resultado. `elegido` y `operador` llegan en H9 |
+
+`review_case` suma referencias a resultado, muestra, mensaje y determinación, y la propuesta (`proposal_json`). Sus tipos se nombran en inglés (doc 06 §0); por ejemplo, `sin_asignar` se divide según la causa: `ProtocolNotFound`, `SeveralProtocols`, `TestNotRequested`…
+
+**El estado de un resultado no se guarda: sale de los datos.**
+- **Asignado:** tiene una asignación vigente.
+- **Sin asignar o en revisión:** tiene un caso abierto, propio o de su muestra.
+- **Esperando protocolo:** ninguna de las dos cosas.
+
 El catálogo y el mapeo los carga la migración `AddTestCatalog` desde `Seed/bs200e-catalog.json` ([09](09-mapeo-codigos-bs200e.md) §4). Por ahora `lab_app` solo puede leerlos; editarlos desde la web, con auditoría, llega en H10. `lab_purge` no los toca, porque son configuración.
 
 Las columnas siguen el mismo criterio (`recibido_en` → `received_at`, `msh10` → `message_control_id`, `msh7_texto` → `device_time_text`, `msh16` → `result_type`, `obx3_codigo` → `test_code`). Ninguna clave foránea borra en cascada: la purga (H12) borra cada tabla a propósito.

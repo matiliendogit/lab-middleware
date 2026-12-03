@@ -26,6 +26,28 @@ Una determinación que ninguna prueba del mapeo produce queda `NotDoneByThisDevi
 - **Reimpresiones (doc 05 §6):** se compara el pedido completo salvo la hora, porque no se sabe si es la hora de impresión. Si es igual, solo se registra el PDF. Si cambió, se abre un caso y el protocolo no se toca.
 - **PDF rechazado:** abre un caso con sus motivos.
 
+**H8b, muestras y asignación automática (03/12).** En cada vuelta, después de los protocolos:
+
+1. Los mensajes que no se pudieron interpretar abren un caso.
+2. Cada resultado nuevo va a su muestra, por la clave de R21. Al crear una muestra se abren sus casos:
+   - **grupo inconsistente:** el mismo `OBR-3` el **mismo día** (la fecha de `OBR-7`) con otra hora u otro `PID-5`. Otro día no cuenta, porque el número de muestra puede reiniciarse (P3) [Propuesta];
+   - **`PID-5` que no se puede usar solo:** sin protocolo, barra no reconocida, varios protocolos ambiguos o dilución sin factor. Más de 3 protocolos es solo un aviso.
+3. Cada resultado pendiente pasa por `CrossRules.Evaluate` (`Domain/Cross`), en este orden:
+   1. valor con problemas → caso;
+   2. mismos bytes que otro mensaje del mismo día → retransmisión probable;
+   3. código sin mapeo → sin asignar, con la sugerencia de ceros;
+   4. sin ningún protocolo → espera; a las 2 h, sin asignar;
+   5. varios protocolos (D26) → sin asignar, con propuesta y preselección solo si uno solo pide la prueba;
+   6. variante inactiva (D22) → sin asignar;
+   7. determinación no pedida → sin asignar;
+   8. la determinación ya tenía resultado → se asigna igual y abre un caso `Duplicate`. Si entre los resultados hay una sola dilución manual, va preseleccionada (D25, D33); si no, ninguno. Si el caso ya estaba abierto, se suma el resultado;
+   9. dilución manual sola → se asigna y queda "dilución a confirmar";
+   10. si no → asignación automática (D30).
+
+Los pasos 8 y 9 dejan la determinación en revisión, así que en la hoja figura como pendiente.
+
+**Cuándo un caso se vuelve a evaluar solo.** Si después de un "protocolo no encontrado" o de un "varios protocolos" aparece uno de esos protocolos, el sistema cierra el caso (`Superseded`) y vuelve a cruzar el resultado. Así el orden de llegada no importa (R16). Los casos que ya tocó un operador no los cambia. Un duplicado reemplaza a una "dilución a confirmar" de la misma determinación.
+
 ## 1. Piezas
 
 | Pieza | Viene de | Clave |

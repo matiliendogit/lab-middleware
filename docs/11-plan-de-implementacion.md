@@ -217,7 +217,12 @@ Se divide en tres partes (03/12), cada una con su rama y su merge (decisiones de
     - 8 de escenario contra la base, entre ellas que 167541 da 15 determinaciones (12 que hace el equipo) y que 167662 tiene el cloro como de otro equipo;
     - 1 del lector del catálogo;
     - 3 de permisos de las tablas nuevas.
-- **H8b. Muestras y asignación automática.**
+- **H8b. Muestras y asignación automática** (doc 06 §0).
+  - **Resultado (03/12):** 517 pruebas en verde. Son nuevas:
+    - 19 de las reglas del cruce y de las muestras, en `Domain.Tests`;
+    - 19 de escenario contra la base, con el camino real completo (`PipelineTestHost`: receptor, ingesta, sondeo de PDF y cruce). Cubren los escenarios 1, 2, 4, 5, 6, 7, 12, 16, 17 (con la reevaluación al llegar el segundo PDF), 18 y 19, la dilución automática (D33), la espera de 2 h y el mensaje no interpretable;
+    - el `replay` de las 3 capturas reales con los 2 PDF de ejemplo: cero asignaciones.
+  - **Ayudas de prueba:** `MessageEditor` y `BaseDocumentMessages` pasaron a `tests/Shared`.
 - **H8c. Sugerencias, apellido que no coincide y calculadas (LDL, calcio corregido).**
 - **Los escenarios 9, 10, 11 y 14 pasan a H9** (necesitan ediciones); el 21 a H12.
 - Agrupación, asignación solo exacta y única (D30), esperando protocolo, sin asignar con sugerencias, varios protocolos, dilución propuesta, duplicados, variantes, calculadas y LDL ([06](06-cruce-y-asignacion.md)).
