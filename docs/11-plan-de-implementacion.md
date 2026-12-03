@@ -270,6 +270,17 @@ Se hace en dos partes, en este orden: primero la API (se prueba sola, sin front)
 
 **Tiempo real:** consulta cada 5 s, sin SignalR.
 
+- **H10b. Resultado (03/12):** front en `web/`.
+  - **Base:** plantilla actual de Vite (React 19, oxlint en lugar de ESLint, sin Prettier), MUI 9 con el tema de 07 §1.1, Roboto local (`@fontsource/roboto`, la LAN no tiene internet), React Router 8 y TanStack Query.
+  - **TypeScript 5.9:** `openapi-typescript` todavía no soporta la 7.
+  - **Pantallas:**
+    - protocolos, con filtros, búsqueda, avance y estado;
+    - detalle, con factor a varios, corregir, dudoso, volver al original, desasignar, elegir en un duplicado, confirmar dilución, aceptar avisos y el historial;
+    - bandeja, con sin asignar, revisión y esperando: asignar un resultado o la muestra con el protocolo sugerido, confirmar, aceptar y descartar.
+  - **Barra de estado** en todas las pantallas.
+  - **El Host sirve `wwwroot`**, con *fallback* a `index.html`.
+  - **Verificación:** `npm run lint`, `npm run test` (8 pruebas de Vitest) y `npm run build` sin errores. Con el Host real, los 2 PDF de ejemplo y los mocks, se probaron en el navegador la lista, el detalle, la elección de la urea diluida (×5 con marca y aviso) y la asignación desde la bandeja.
+
 - **H10a. Resultado (03/12):** 704 pruebas en verde. Son nuevas:
   - 19 de dominio: `ValueFormatter`, `ReviewTabs` y avance del protocolo;
   - 2 de permisos del mapeo;
