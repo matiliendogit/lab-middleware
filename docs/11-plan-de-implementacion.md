@@ -263,6 +263,25 @@ Se divide en dos partes (03/12), cada una con su rama y su merge (decisiones de 
 ### H10. API y web interna (front React)
 Se hace en dos partes, en este orden: primero la API (se prueba sola, sin front) y después el front. Los componentes son **MUI** con el tema de [07](07-interfaz-y-salida.md) §1.1 (D32). Al empezar el hito, MATI confirma si hace falta SignalR.
 
+**División (03/12, decisiones de MATI en doc 07 §1):**
+- **H10a:** la API completa, sin front;
+- **H10b:** front base, protocolos con su detalle y la bandeja;
+- **H10c:** muestras, controles, configuración y protocolos a mano.
+
+**Tiempo real:** consulta cada 5 s, sin SignalR.
+
+- **H10a. Resultado (03/12):** 704 pruebas en verde. Son nuevas:
+  - 19 de dominio: `ValueFormatter`, `ReviewTabs` y avance del protocolo;
+  - 2 de permisos del mapeo;
+  - 20 de la API contra el Host real (`ApiTestHost`, en `Scenarios.Tests`, que usa su misma base): cada endpoint, el `409`, el `400`, los valores con `es-AR` y con cultura invariante, el puesto en la auditoría y el contrato.
+  - **Endpoints:** *minimal APIs* en `src/LabMiddleware.Host/Api/`, un archivo por pantalla.
+  - **Contrato:** `api/openapi.json`. Lo actualiza una prueba: si la API cambia, la prueba reescribe el archivo y falla, para que el cambio se vea en el commit. Los enums se listan por nombre y los números son solo números.
+  - **Diferencias con el cuadro de abajo:**
+    - "esperando" es `GET /api/waiting-results`;
+    - la configuración es `GET /api/config` y `PUT /api/config/mapping/{testCode}`;
+    - SignalR no se hace;
+    - en desarrollo, el Host usa `launchSettings.json` (`localhost:5109`); en LABO-05, `Urls` va en `appsettings.Production.json` (H13).
+
 **10a. API REST** (en `LabMiddleware.Host`, controladores o *minimal APIs*, lo que resulte más legible):
 
 | Pantalla de [07](07-interfaz-y-salida.md) | Endpoints (orientativos) |

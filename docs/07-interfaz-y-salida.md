@@ -5,7 +5,15 @@ Pantallas conceptuales: qué muestra cada una y qué acciones permite. No es un 
 ## 1. Criterios
 
 - **Menos pasos** (D12): sin inicio de sesión; las acciones frecuentes (asignar, aplicar factor, imprimir) a uno o dos clics.
-- **Actualización en vivo** en los 4 puestos: si un puesto asigna un resultado, los otros lo ven sin recargar. [Propuesta] Mecanismo: aviso por SignalR y nueva consulta a la API ([02](02-arquitectura-general.md) §6).
+- **Actualización en vivo** en los 4 puestos: si un puesto asigna un resultado, los otros lo ven sin recargar. **[Decisión] MATI (03/12):** sin SignalR. El front vuelve a pedir los datos a la API cada 5 s con TanStack Query, y enseguida después de cada acción propia. Lo de otro puesto aparece en 5 s como mucho.
+- **Acceso [Decisión] MATI (03/12):** cualquier PC de la LAN, sin usuarios (D12). Cada acción guarda la IP del puesto en la auditoría (doc 03 §5).
+- **Valores (H10a):** la API los manda como texto ya formateado, con coma, sin separador de miles y con los decimales del mapeo (`ValueFormatter`).
+  - **[Decisión] MATI (03/12):** sin decimales cargados, van como los manda el equipo, sin ceros de más (0.900000 → 0,9).
+  - El redondeo es medio hacia arriba y queda provisorio hasta confirmar el del LIS (P10).
+- **Bandeja (H10a):** qué pestaña lleva cada caso lo decide el backend (`ReviewTabs`).
+  - **Sin asignar:** protocolo no encontrado, prueba no pedida, código sin mapeo, variante inactiva y desasignado por el operador.
+  - **Revisión:** el resto.
+  - **Esperando protocolo:** los resultados pendientes sin caso.
 - **Tecnología:** front React + TypeScript que consume la API REST (D31). Las pantallas solo muestran y mandan acciones; las reglas (cruce, factor, redondeo, coma decimal) las aplica el backend.
 - **Conflictos entre puestos:** si dos operadores editan lo mismo a la vez, gana el primero y el segundo recibe un aviso con el valor nuevo; nunca se pisa en silencio. [Propuesta]
 - **Lo original siempre a un clic** (R33, R37).
