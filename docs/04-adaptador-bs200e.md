@@ -47,7 +47,7 @@ stateDiagram-v2
 - **Formato (decisión de MATI, 02/12): JSON Lines**, una línea por registro, con los bytes en base64. Se abre con cualquier editor y una línea cortada no es JSON válido.
 - **Posición** de un registro = byte donde empieza su línea. Con el nombre del archivo es la clave de idempotencia de H5 (`mensaje_crudo.diario_archivo`, `diario_posicion`).
 - **Línea cortada por un apagón:** al reabrir el archivo, si no termina en salto de línea se agrega uno, para que el registro siguiente no se mezcle. El lector cuenta las líneas ilegibles y no las oculta.
-- Se fuerza la escritura a disco (equivalente a `fsync`) **antes** del ACK (R8, R12). En ReceptorLis 2.1 esto llevó casi todo el tiempo de respuesta (22 a 38 ms en total) **[Hecho]**: es aceptable. En la PC de desarrollo, el 02/12: 12 mensajes con su ACK en 103 ms en total.
+- Se fuerza la escritura a disco (equivalente a `fsync`) **antes** del ACK (R8, R12). En ReceptorLis 2.1 esto llevó casi todo el tiempo de respuesta (22 a 38 ms en total) **[Hecho]**: es aceptable. En la PC de desarrollo, el 02/12: ACK entre 2,6 y 7,7 ms por mensaje, con la escritura forzada incluida, salvo el primero después de arrancar el servicio (57 a 76 ms, por la compilación JIT y la primera apertura del diario).
 - Si la escritura falla, **no se responde ACK** (R12), se registra el error y la conexión sigue abierta. Qué hace el equipo sin ACK es **[Pendiente]** P8.
 - Implementado en H4a: `MessageJournal` y `JournalReader` (`LabMiddleware.Instruments.Bs200e/Journal`); el receptor en `Receiving/Bs200eTcpReceiver`. La carpeta va en `Bs200e:JournalFolder` de appsettings (D29); si es relativa, se toma desde la carpeta del programa.
 

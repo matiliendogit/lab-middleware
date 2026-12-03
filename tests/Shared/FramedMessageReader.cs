@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace LabMiddleware.Instruments.Bs200e.Tests.TestData;
+namespace LabMiddleware.TestSupport;
 
 /// <summary>
 /// Lee archivos de prueba del BS-200E: los separa en mensajes por el marco y los mensajes en segmentos.

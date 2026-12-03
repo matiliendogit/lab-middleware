@@ -41,6 +41,8 @@ Valores tomados de informes ficticios. **Las unidades son ilustrativas**: solo G
 
 La estructura de los mocks (marco, segmentos, separadores, cantidad de mensajes) y la de los archivos de `datos-locales/bs200e/` la verifican las pruebas de `tests/LabMiddleware.Instruments.Bs200e.Tests` (`MockMessageTests` y `LocalDataMessageTests`).
 
+Los mocks también viajan con `Bs200eSim`: se copian a la carpeta `scenarios/` de la herramienta y se mandan con `Bs200eSim scenario <nombre>`, por ejemplo `scenario 01_167541_rutina`. Así sirven también en LABO-05 (H13), donde no está el repositorio.
+
 ## PDF de protocolo
 
 No hay PDF en el repositorio. Las pruebas del lector **generan PDF mock** que imitan el formato real descrito en `docs/05-entrada-de-protocolos-pdf.md` §2 (rótulos, renglones, separadores de 49 guiones, `código- NOMBRE`, subítems del hepatograma), para los protocolos 167541 y 167662. Los PDF de ejemplo del laboratorio van a `datos-locales/pdf/` y se usan en pruebas `DatosLocales`.

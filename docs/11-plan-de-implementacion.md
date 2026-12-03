@@ -86,6 +86,9 @@ lab-middleware/
 │  └─ deploy/                        scripts PowerShell de instalación (H13)
 └─ tests/
    ├─ mocks/                         mocks sintéticos del BS-200E y su guía (README)
+   ├─ Shared/                        ayudas compartidas por los proyectos de prueba (rutas de datos,
+   │                                 lector de marco, receptor de prueba); se enlazan, no se compilan aparte
+   ├─ Bs200eSim.Tests/               pruebas de la herramienta (H4b)
    ├─ LabMiddleware.Domain.Tests/
    ├─ LabMiddleware.Instruments.Bs200e.Tests/
    ├─ LabMiddleware.Orders.Pdf.Tests/
@@ -147,6 +150,8 @@ Se divide en dos partes (02/12), cada una con su rama y su merge:
 - **[Hecho] formato de `crudo_*.bin` (verificado el 02/12):** es la concatenación de lo recibido, con el marco y sin encabezados propios de ReceptorLis. `crudo_20261128_172.16.0.113.bin` pesa 1178 bytes = 297 + 289 + 297 + 295, sin bytes fuera de marco, y cada mensaje coincide campo por campo con el anexo A salvo `PID-5` y `OBR-2` (§1.2). `replay` igual separa por el marco e ignora lo que esté afuera.
 - **Pruebas H4b** (proyecto `tests/Bs200eSim.Tests`): `anonymize` mantiene el tamaño de cada mensaje y la cantidad de separadores, y solo cambia `PID-5` y `OBR-2`; lectura de opciones; `send` del mock 01 contra un receptor real recibe 12 ACK, también con `--split` y `--concat`; `--drop-after`; `replay` de `anexoA_sesion_completa.bin` manda 4 mensajes.
 - **Terminado cuando (todo H4):** con la herramienta en la misma PC, el ACK sale en menos de 40 ms (referencia de la base), los bytes del diario son idénticos a los fixtures, y un `crudo_*.bin` real de ReceptorLis se reenvía completo.
+- **Resultado (02/12, PC de desarrollo):** los 4 mensajes del anexo A llegan al diario idénticos a los archivos; los 3 `crudo_*.bin` reales (4, 1 y 1 mensajes) se reenvían completos y con ACK. ACK entre 2,6 y 7,7 ms, **salvo el primer mensaje después de arrancar el servicio: 57 a 76 ms**, por la compilación JIT y la primera apertura del diario. Es un costo de una sola vez por arranque (el equipo espera 5 s); si hiciera falta, se puede "precalentar" el receptor al arrancar.
+- `Bs200eSim` cierra la conexión en orden (avisa el fin y lee lo que falte): si se cierra con ACK sin leer, Windows corta con un reset y el receptor puede perder mensajes que todavía no procesó. Solo `--drop-after` corta de golpe, a propósito.
 
 ### H5. Base de datos e ingesta
 - Esquema de [03](03-modelo-de-datos.md) con migraciones. Roles: aplicación sin `UPDATE`/`DELETE` sobre tablas inmutables; purga con otro rol.

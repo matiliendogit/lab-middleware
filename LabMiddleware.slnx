@@ -9,10 +9,14 @@
     <Project Path="src/LabMiddleware.Reports/LabMiddleware.Reports.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Bs200eSim.Tests/Bs200eSim.Tests.csproj" />
     <Project Path="tests/LabMiddleware.Domain.Tests/LabMiddleware.Domain.Tests.csproj" />
     <Project Path="tests/LabMiddleware.Instruments.Bs200e.Tests/LabMiddleware.Instruments.Bs200e.Tests.csproj" />
     <Project Path="tests/LabMiddleware.Orders.Pdf.Tests/LabMiddleware.Orders.Pdf.Tests.csproj" />
     <Project Path="tests/LabMiddleware.Persistence.Tests/LabMiddleware.Persistence.Tests.csproj" />
     <Project Path="tests/LabMiddleware.Scenarios.Tests/LabMiddleware.Scenarios.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Bs200eSim/Bs200eSim.csproj" />
   </Folder>
 </Solution>

@@ -4,7 +4,7 @@ using LabMiddleware.Instruments.Bs200e.Journal;
 using LabMiddleware.Instruments.Bs200e.Receiving;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace LabMiddleware.Instruments.Bs200e.Tests.TestData;
+namespace LabMiddleware.TestSupport;
 
 /// <summary>
 /// Levanta un receptor real en un puerto libre, con el diario en una carpeta temporal propia.

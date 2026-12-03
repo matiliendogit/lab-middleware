@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit.Analyzers" />
+    <PackageReference Include="NUnit3TestAdapter" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\tools\Bs200eSim\Bs200eSim.csproj" />
+    <ProjectReference Include="..\..\src\LabMiddleware.Instruments.Bs200e\LabMiddleware.Instruments.Bs200e.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Ayudas compartidas entre proyectos de prueba: rutas de datos, lector de marco, receptor de prueba. -->
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+    <Using Include="LabMiddleware.TestSupport" />
+  </ItemGroup>
+
+</Project>
