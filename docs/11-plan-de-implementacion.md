@@ -122,6 +122,7 @@ Los mocks ya están en el repositorio y `datos-locales/` se rearma desde Drive (
 ### H3. Parser HL7 y lectura de `PID-5`
 - Campos por número, Latin-1, `MSH-16` primero, paciente contra control (R6, R7, R14). Valor como texto y decimal (R23, R24); un valor no numérico (`>`, `<`, texto) queda como texto y va a revisión. `OBX-7`, `OBX-8` y `OBX-11` se guardan siempre, aunque vengan vacíos (P-D9, P-D2). Horas y desfase (R28).
 - Lector de `PID-5`: protocolo, varios protocolos, `DIL 1/N`, texto extra, casos ambiguos ([04](04-adaptador-bs200e.md) §4.1).
+- **Corregir antes:** en `tests/mocks/bs200e/01_167541_rutina.bin`, el `MSH-7` de los mensajes 9 a 12 tiene segundos imposibles (`…080063`, `…070`, `…077`, `…084`), visto el 02/12 en H2. Corregir el mock (misma longitud) o probar a propósito que una hora inválida del equipo no rompe nada (R28).
 - **Pruebas:** los 4 mensajes campo por campo contra la tabla de la base §6; cultura `es-AR`; todos los ejemplos de `PID-5` de 04 §4.1 y 08 §2.3 (17 a 19).
 - **Terminado cuando:** las pruebas pasan con cultura invariante y `es-AR`.
 
