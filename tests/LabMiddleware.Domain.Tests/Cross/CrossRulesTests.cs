@@ -238,6 +238,52 @@ public class CrossRulesTests
         Assert.That(((AssignResult)decision).Case?.Proposal.PreselectedResultId, Is.Null);
     }
 
+    [Test]
+    public void EvaluateManual_SurnameMismatch_IsAssignedBecauseTheOperatorDecides()
+    {
+        CrossDecision decision = CrossRules.EvaluateManual(Result("902", "167541 GOMEZ"), Tests, Protocol("167541", UreaDetermination()));
+
+        Assert.That(decision, Is.EqualTo(new AssignResult(10, CrossRules.ManualRule, DeterminationState.Received, null)));
+    }
+
+    [Test]
+    public void EvaluateManual_InactiveVariant_IsAssigned()
+    {
+        CrossDecision decision = CrossRules.EvaluateManual(Result("9021", "167541"), Tests, Protocol("167541", UreaDetermination()));
+
+        Assert.That(decision, Is.TypeOf<AssignResult>());
+    }
+
+    [Test]
+    public void EvaluateManual_TestNotRequested_IsNotPossible()
+    {
+        // Regla 8: la determinación sale del mapeo, nunca de lo que elija el operador.
+        var got = new CandidateDetermination(11, "481", "GOT", DeterminationState.Pending, []);
+
+        CrossDecision decision = CrossRules.EvaluateManual(Result("902", "167541"), Tests, Protocol("167541", got));
+
+        Assert.That(TypeOf(decision), Is.EqualTo(ReviewCaseType.TestNotRequested));
+    }
+
+    [Test]
+    public void EvaluateManual_UnknownCode_IsNotPossible()
+    {
+        CrossDecision decision = CrossRules.EvaluateManual(Result("15", "167541"), Tests, Protocol("167541", UreaDetermination()));
+
+        Assert.That(TypeOf(decision), Is.EqualTo(ReviewCaseType.UnknownTestCode));
+    }
+
+    [Test]
+    public void EvaluateManual_DeterminationWithAResult_IsAManualDuplicate()
+    {
+        CandidateDetermination urea = UreaDetermination(new AssignedResult(50, IsManualDilution: false, "902"));
+
+        var assigned = (AssignResult)CrossRules.EvaluateManual(Result("902", "167541"), Tests, Protocol("167541", urea));
+
+        Assert.That(assigned.Rule, Is.EqualTo(CrossRules.ManualRule));
+        Assert.That(assigned.Case?.Type, Is.EqualTo(ReviewCaseType.Duplicate));
+    }
+
     private static CandidateDetermination LdlDetermination(params AssignedResult[] assigned)
     {
         return new CandidateDetermination(12, "1040", null, assigned.Length > 0 ? DeterminationState.Received : DeterminationState.Pending, assigned);
