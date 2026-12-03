@@ -1,5 +1,10 @@
+using LabMiddleware.Application.Ingestion;
 using LabMiddleware.Host.Receiving;
+using LabMiddleware.Instruments.Bs200e.Ingestion;
 using LabMiddleware.Instruments.Bs200e.Receiving;
+using LabMiddleware.Persistence;
+
+const string ConnectionStringName = "LabMiddleware";
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,10 +14,22 @@ Bs200eReceiverOptions receiverOptions =
     builder.Configuration.GetSection(Bs200eReceiverOptions.SectionName).Get<Bs200eReceiverOptions>()
     ?? throw new InvalidOperationException($"Falta la sección {Bs200eReceiverOptions.SectionName} en appsettings.");
 
+// Base de datos, con el rol de aplicación (lab_app). En desarrollo, la cadena va en user secrets (CLAUDE.md, Entorno).
+string connectionString =
+    builder.Configuration.GetConnectionString(ConnectionStringName)
+    ?? throw new InvalidOperationException(
+        $"Falta ConnectionStrings:{ConnectionStringName}. En desarrollo va en user secrets; en LABO-05, en appsettings.Production.json.");
+
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(receiverOptions);
 builder.Services.AddSingleton<Bs200eTcpReceiver>();
 builder.Services.AddHostedService<Bs200eReceiverService>();
+
+// Ingesta (H5b): lleva lo del diario a la base. Va aparte del receptor, que nunca espera a la base (R11).
+builder.Services.AddDbContextFactory<LabDbContext>(options => LabDbContextOptions.Configure(options, connectionString));
+builder.Services.AddSingleton<IReceivedMessageStore, ReceivedMessageStore>();
+builder.Services.AddSingleton<Bs200eJournalIngestion>();
+builder.Services.AddHostedService<Bs200eIngestionService>();
 
 var app = builder.Build();
 
