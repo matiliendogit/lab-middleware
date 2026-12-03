@@ -242,7 +242,7 @@ El programa sí: la publicación `self-contained` incluye .NET y el front React 
 | 2 | **IP fija** 172.16.0.187 en LABO-05 (no DHCP) | `ipconfig /all` |
 | 3 | Sincronización de hora con un servidor de la red o de Windows | `w32tm /query /status` |
 | 4 | Energía: sin suspensión ni hibernación; UPS si hay | Plan de energía |
-| 5 | Instalar **PostgreSQL** (versión mayor vigente para Windows 10, instalador oficial) como servicio, escuchando solo en `localhost` | Servicio en ejecución; `psql` conecta solo localmente |
+| 5 | Instalar **PostgreSQL 17** (la misma versión mayor que en desarrollo, §1.1) con el instalador oficial de EDB, sin Stack Builder. EDB bloquea las descargas por script: el instalador se baja con el navegador. El instalador deja `listen_addresses = '*'`: cambiarlo a `'localhost'` en `data\postgresql.conf` y reiniciar el servicio (D3) | Servicio en ejecución; `pg_isready -h localhost` acepta y desde la IP de la LAN no responde |
 | 6 | Crear base y roles (aplicación y purga) con el script | El rol de aplicación no puede borrar en tablas inmutables |
 | 7 | Crear carpetas: `C:\LabMiddleware\app`, `diario`, `pdf-copias`, `logs`, `backups` | Existen y el servicio puede escribir |
 | 8 | Copiar la publicación `self-contained` a `app` (incluye el front compilado en `app\wwwroot`). **No** instalar Node.js, IIS ni otro servidor web | `LabMiddleware.Host.exe --version`; existe `app\wwwroot\index.html` |
