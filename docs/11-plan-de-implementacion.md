@@ -18,7 +18,7 @@ Este documento es **autocontenido**: Claude Code, en la PC de MATI, lo ejecuta h
 | Node.js LTS (incluye npm) | Compilar y probar el front React. **Solo en la PC de desarrollo**: no se instala en LABO-05 |
 | Visual Studio Code (opcional) | Editar el front; Visual Studio también sirve |
 | Git | Repositorio local. GitHub privado es **opcional**, recomendado como copia de seguridad |
-| PostgreSQL **18** (la misma versión mayor que se instalará en LABO-05), solo en `localhost` | Base de desarrollo y pruebas de integración |
+| PostgreSQL **17** (la misma versión mayor que se instalará en LABO-05), solo en `localhost`. Se descartó la 18 el 02/12: EDB solo la prueba en Windows Server 2025 y 2022, más nuevos que cualquier Windows 10; la 17 se prueba en Server 2019, el equivalente de Windows 10 (LABO-05) | Base de desarrollo y pruebas de integración |
 | Claude Code | Ejecutar el plan |
 | Los registros crudos de ReceptorLis (`crudo_*.bin`) | Pruebas de reenvío. Van a `datos-locales/`, fuera de git, hasta anonimizarlos |
 
