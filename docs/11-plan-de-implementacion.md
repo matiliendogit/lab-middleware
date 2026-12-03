@@ -186,6 +186,16 @@ Se divide en dos partes (03/12), cada una con su rama y su merge. **Decisiones d
   - El doc 10 decía 18 pruebas sin verificar; son 25.
 
 ### H7. Lector de protocolos PDF
+Se divide en dos partes (03/12), cada una con su rama y su merge.
+- **H7a. Lector:** lectura por rótulos, validación estricta y rechazo con motivo, sin carpeta ni base (`Orders.Pdf/Reading`; doc 05 §4).
+  - **Resultado (03/12):** 29 pruebas en verde con PDF mock y los 2 de ejemplo (`DatosLocales`).
+  - Dos nombres del catálogo se corrigieron con lo impreso: 1070 y 168.
+- **H7b. Sondeo y guardado:** carpeta, estabilidad, copia local, hash, tabla `pdf_document` y servicio en el Host.
+- **Decisiones de MATI (03/12):**
+  - copia en una carpeta local;
+  - se guardan paciente, edad, médico y obra social, nunca el DNI ni el saldo;
+  - solo se leen los PDF de las últimas 48 h, configurable;
+  - los mocks copian los 2 ejemplos, que son ficticios.
 - Sondeo de carpeta, estabilidad, copia local, hash, lectura por rótulos, validación estricta, rechazo con motivo ([05](05-entrada-de-protocolos-pdf.md)).
 - **Pruebas:** PDF **mock** generados en la prueba imitando el formato de 05 §2 (167541 y 167662) dan exactamente los campos y estudios esperados; otro mock con el nombre del paciente más largo (columna derecha corrida); archivo a medio copiar; mismo protocolo impreso dos veces. **DatosLocales:** los 2 PDF de ejemplo del laboratorio dan lo mismo que sus mocks.
 - **Terminado cuando:** pasan esas pruebas y la idempotencia funciona con una carpeta local que simula la compartida.
