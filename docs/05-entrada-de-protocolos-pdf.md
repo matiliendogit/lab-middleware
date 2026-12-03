@@ -12,8 +12,13 @@ Versión 2, 30/11/2026. Actualizada con los PDF de ejemplo que mandó el laborat
 | **El PDF tiene texto nativo**, con fuentes incrustadas y mapeo Unicode. La extracción da texto limpio, sin necesidad de OCR. | **[Hecho]** (antes era [Supuesto]) |
 | El PDF lo produce **"Microsoft: Print To PDF"**, con título de documento `JOB_CWDEFAULT`. Es decir, el LIS **imprime** el protocolo en la impresora virtual de Windows; no lo exporta. | **[Hecho]** (metadatos de los dos archivos) |
 | Una página A4. Todo el contenido ocupa la franja superior izquierda (unos 330 × 450 pt), como si fuera un formato de ticket impreso en A4. | **[Hecho]** |
+| Los PDF siempre llegan con permiso de lectura para la cuenta del middleware. | **[Lab]** (03/12) |
+| La carpeta se renueva todos los días: nunca acumula PDF de más de uno o dos días. | **[Lab]** (03/12) |
+| Los PDF de protocolos a procesar se pueden nombrar `P número.pdf` (la P, un espacio y solo el número, por ejemplo `P 167541.pdf`), sin el apellido. | **[Lab]** (03/12), a aplicar en el LIS |
 
 **Consecuencia de "Print To PDF" (confirmada el 30/11).** Cada PDF lo genera a mano un administrativo, técnico o bioquímico, y **el nombre del archivo es libre**, aunque suele seguir el patrón `P número APELLIDO` **[Lab]**. Por eso el diseño **no usa el nombre del archivo** como dato: la identificación sale solo del contenido. El nombre se compara con el contenido únicamente para dar un aviso. Un protocolo que nadie imprime no llega nunca al middleware (K17).
+
+**Actualizado el 03/12:** el laboratorio puede fijar el nombre `P número.pdf` [Lab]. Igual se sigue sin usar el nombre como dato y se leen todos los `*.pdf`: un archivo mal nombrado se procesa igual y solo genera el aviso, en vez de perderse. Con ese nombre, además, el archivo ya no trae datos del paciente.
 
 ## 2. Formato observado del protocolo de trabajo
 
@@ -51,7 +56,7 @@ Cuatro renglones con rótulo y valor, en dos columnas, más un renglón libre **
 | `PACIENTE:` | `GIMENEZ NORA DELIA` | Apellido y nombres en mayúsculas, sin coma separadora. Mostrar y usar como señal en las sugerencias del cruce ([06](06-cruce-y-asignacion.md) §4). |
 | `MEDICO:` | `LAROSE JOHNSON` | Mostrar si se decide (Q7). |
 | `OBRA SOCIAL:` | `SEMPRE`, `I.N.S.S.J.P.(AMBULAT` | Aparece **truncada** a 20 caracteres en el segundo ejemplo. No se usa. |
-| `FECHA:` | `30/11/2026`, `26/11/2026` | Fecha del protocolo, `dd/mm/aaaa`. En el ejemplo de LEZANO es 26/11 y el PDF se generó el 30/11 **[Hecho]**: la fecha del protocolo **no** es necesariamente el día en que se procesa la muestra. |
+| `FECHA:` | `30/11/2026`, `26/11/2026` | Fecha del protocolo, día/mes/año. Se acepta con o sin cero adelante (`1/12/2026` o `01/12/2026`), porque la hora del mismo encabezado viene sin cero (`7:23AM`) y no se vio ningún ejemplo de los días 1 a 9. En el ejemplo de LEZANO es 26/11 y el PDF se generó el 30/11 **[Hecho]**: la fecha del protocolo **no** es necesariamente el día en que se procesa la muestra. |
 | `DNI:` | 7 u 8 dígitos | **[Propuesta]** No guardarlo salvo que el laboratorio lo pida (Q7): no hace falta para el cruce y es un dato personal. |
 | `SALDO PESOS:` | `0.00` | Dato de facturación. **No se guarda.** |
 | Renglón libre (sin rótulo), entre `DNI` y el primer separador | `UTI C5`, `MARTES/ TOMA SERVAL, COLESTEROL Y PROSTATA` | Ubicación u observación. Se guarda como texto y se muestra. **No** se interpreta: el segundo ejemplo nombra estudios (COLESTEROL, PROSTATA) que no deben tomarse como pedidos. **[Pendiente]** si puede ocupar más de un renglón o faltar. |
@@ -139,7 +144,11 @@ En cada vuelta, por cada `*.pdf` de la carpeta:
 5. **Copia:** se guarda en `{CopyFolder}/AAAA-MM-DD/{hash}.pdf`. **Decisión de MATI (03/12): la copia va a una carpeta local** (`C:\LabMiddleware\pdf-copias` en LABO-05), no a la base.
 6. **Lectura:** se interpreta esa misma copia (§4) y se guarda en `pdf_document`, aceptado o rechazado.
 
-Si la carpeta no está disponible o la base no responde, se registra una vez y se reintenta en la vuelta siguiente; nada se marca como procesado sin estar guardado. En el registro técnico no va el nombre del archivo, porque suele traer el apellido: va el número de protocolo y la copia.
+Si la carpeta no está disponible o la base no responde, se registra una vez y se reintenta en la vuelta siguiente; nada se marca como procesado sin estar guardado. En los avisos normales del registro técnico no va el nombre del archivo: va el número de protocolo y la copia. Solo el nivel de detalle `Debug`, que está apagado, muestra la ruta de un PDF en uso. Con el nombre `P número.pdf` [Lab] esa ruta tampoco trae datos del paciente.
+
+**Revisión del 03/12:** no hacen falta más cambios en el sondeo, por lo que confirmó el laboratorio:
+- los PDF siempre se pueden leer, así que un archivo sin permiso no puede frenar a los demás;
+- la carpeta se renueva cada día, así que no hay miles de archivos que consultar por la red en cada vuelta, ni memoria que crezca.
 
 ## 4. Extracción: anclas de rótulo, no coordenadas fijas
 
@@ -157,7 +166,7 @@ D17 decía "extracción por coordenadas". Con el formato real se ajusta así **[
 | Dato | Obligatorio | Validación |
 |---|---|---|
 | Número de protocolo | Sí | Solo dígitos. Largo configurable (hoy 6 **[Hecho]** en dos ejemplos; dejar margen, p. ej. 4 a 8). |
-| Fecha | Sí | `dd/mm/aaaa` válida, no futura. |
+| Fecha | Sí | Día/mes/año válida (con o sin cero adelante), no futura. |
 | Paciente | Sí | No vacío. |
 | Al menos un estudio | Sí | Renglón `código- nombre`. |
 | Cada código de estudio | — | Si no está en el catálogo, **no** se descarta: se guarda con su texto y el protocolo queda con aviso "código desconocido" para completar el catálogo. |
@@ -180,7 +189,7 @@ Si falta un dato obligatorio, el PDF **no** crea un protocolo a medias: va a rev
 - **Motivos de rechazo (`PdfRejectionReason`):**
   - el PDF no se puede leer;
   - falta el número, o es inválido (no son solo dígitos o no tiene entre 4 y 8);
-  - falta la fecha, es inválida (no es `dd/mm/aaaa`) o es futura;
+  - falta la fecha, es inválida (no es día/mes/año; `1/12/2026` y `01/12/2026` sirven las dos) o es futura;
   - falta el paciente;
   - no hay estudios.
 - **Avisos que no rechazan (`PdfWarning`):** otro número en el nombre del archivo, más de una página, renglones que no son estudio ni subítem.
