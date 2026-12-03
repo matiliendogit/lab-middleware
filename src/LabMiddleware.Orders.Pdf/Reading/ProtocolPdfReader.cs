@@ -29,7 +29,9 @@ public sealed record ProtocolPdfReadResult(
 /// </summary>
 public static partial class ProtocolPdfReader
 {
-    private const string DateFormat = "dd/MM/yyyy";
+    // Día y mes con uno o dos dígitos: la hora del mismo encabezado viene sin cero adelante (7:23AM), así que
+    // la fecha podría venir igual (1/12/2026). "d/M/yyyy" acepta 1/12/2026 y también 01/12/2026.
+    private const string DateFormat = "d/M/yyyy";
 
     /// <param name="pdf">Los bytes del PDF, los mismos que se copiaron (doc 05 §3).</param>
     /// <param name="fileName">Nombre del archivo, solo para avisar si trae otro número (doc 05 §1).</param>
@@ -115,7 +117,7 @@ public static partial class ProtocolPdfReader
         return text;
     }
 
-    /// <summary>dd/mm/aaaa válida y no futura (doc 05 §4). Devuelve null si no sirve.</summary>
+    /// <summary>Día/mes/año válida y no futura (doc 05 §4). Devuelve null si no sirve.</summary>
     private static DateOnly? ValidateDate(string text, DateOnly today, List<PdfRejectionReason> reasons)
     {
         if (text.Length == 0)

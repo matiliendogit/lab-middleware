@@ -135,6 +135,20 @@ public class ProtocolPdfReaderTests
         Assert.That(result.Order!.Date, Is.EqualTo(new DateOnly(2026, 11, 26)));
     }
 
+    [TestCase("1/9/2026", 2026, 9, 1)]
+    [TestCase("01/09/2026", 2026, 9, 1)]
+    [TestCase("1/12/2026", 2026, 12, 1)]
+    public void Read_DateWithOrWithoutLeadingZeros_IsAccepted(string printedDate, int year, int month, int day)
+    {
+        // La hora del encabezado viene sin cero adelante (7:23AM): la fecha podría venir igual.
+        MockProtocol protocol = ExampleProtocols.Gimenez167662 with { Date = printedDate };
+
+        ProtocolPdfReadResult result = ProtocolPdfReader.Read(
+            MockProtocolPdf.Render(protocol), GimenezFileName, new DateOnly(2026, 12, 3), ProtocolNumberLength.Default);
+
+        Assert.That(result.Order?.Date, Is.EqualTo(new DateOnly(year, month, day)));
+    }
+
     // ---- Validación estricta (doc 05 §4) ----
 
     private static IEnumerable<TestCaseData> InvalidProtocols()
