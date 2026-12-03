@@ -99,7 +99,7 @@ Numeración de [01](01-vision-alcance-decisiones.md) §3. Las tachadas o cerrada
 | Pendiente | Quién |
 |---|---|
 | Unidades, decimales y redondeo de las pruebas que no están en los informes de ejemplo | Laboratorio, con la pantalla *Parámetr* del equipo (P-D4, P10 base) |
-| Verificar los códigos de práctica "sin verificar" (18 pruebas, ácido úrico 905 y CPK 190 incluidos) | Se verifican solos con protocolos reales (D28) |
+| Verificar los códigos de práctica "sin verificar" (25 pruebas, ácido úrico 905 y CPK 190 incluidos; antes decía 18, pero no contaba las calculadas, las tipeadas, las 3 de LDL ni PCR GT LAB: corregido en H6, 03/12) | Se verifican solos con protocolos reales (D28) |
 | Licencia de QuestPDF | Antes del hito de la hoja (K13) |
 | Backups de PostgreSQL: destino (otro disco u otra PC) | Laboratorio (P-D5) |
 | Impresora | Laboratorio (Q10); no bloquea: se imprime desde el navegador |

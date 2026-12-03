@@ -16,7 +16,7 @@ public sealed class ReceivedMessageStore(IDbContextFactory<LabDbContext> context
     public async Task<bool> SaveMessageAsync(ReceivedMessage message, CancellationToken cancellationToken)
     {
         await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        int deviceId = await GetDeviceIdAsync(db, message.DeviceName, cancellationToken);
+        int deviceId = await db.GetDeviceIdAsync(message.DeviceName, cancellationToken);
 
         bool alreadySaved = await db.RawMessages.AnyAsync(
             m => m.DeviceId == deviceId && m.JournalFile == message.JournalFile && m.JournalOffset == message.JournalOffset,
@@ -39,7 +39,7 @@ public sealed class ReceivedMessageStore(IDbContextFactory<LabDbContext> context
     public async Task SaveConnectionOpenedAsync(ConnectionEvent opened, CancellationToken cancellationToken)
     {
         await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        int deviceId = await GetDeviceIdAsync(db, opened.DeviceName, cancellationToken);
+        int deviceId = await db.GetDeviceIdAsync(opened.DeviceName, cancellationToken);
         DateTimeOffset openedAt = opened.At.ToUniversalTime();
 
         bool exists = await db.Connections.AnyAsync(c => c.Id == opened.ConnectionId, cancellationToken);
@@ -63,7 +63,7 @@ public sealed class ReceivedMessageStore(IDbContextFactory<LabDbContext> context
     public async Task SaveConnectionClosedAsync(ConnectionEvent closed, CancellationToken cancellationToken)
     {
         await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        int deviceId = await GetDeviceIdAsync(db, closed.DeviceName, cancellationToken);
+        int deviceId = await db.GetDeviceIdAsync(closed.DeviceName, cancellationToken);
         DateTimeOffset closedAt = closed.At.ToUniversalTime();
 
         // Pisa un "sin cierre registrado" puesto antes: el motivo real llegó después.
@@ -84,17 +84,6 @@ public sealed class ReceivedMessageStore(IDbContextFactory<LabDbContext> context
             db.Connections.Add(connection);
             await db.SaveChangesAsync(cancellationToken);
         }
-    }
-
-    private static async Task<int> GetDeviceIdAsync(LabDbContext db, string deviceName, CancellationToken cancellationToken)
-    {
-        Device? device = await db.Devices.SingleOrDefaultAsync(d => d.Name == deviceName, cancellationToken);
-        if (device is null)
-        {
-            throw new InvalidOperationException($"El equipo '{deviceName}' no está en la tabla device.");
-        }
-
-        return device.Id;
     }
 
     private static async Task AddConnectionIfMissingAsync(

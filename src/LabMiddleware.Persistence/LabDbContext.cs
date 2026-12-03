@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace LabMiddleware.Persistence;
 
 /// <summary>
-/// La base del middleware en PostgreSQL (D3). Por ahora, solo la capa inmutable (doc 03 §3);
+/// La base del middleware en PostgreSQL (D3). Por ahora, la capa inmutable (doc 03 §3) y el catálogo y mapeo (H6);
 /// las tablas de la interpretación llegan con los hitos que las usan.
 /// </summary>
 public sealed class LabDbContext(DbContextOptions<LabDbContext> options) : DbContext(options)
@@ -18,6 +18,24 @@ public sealed class LabDbContext(DbContextOptions<LabDbContext> options) : DbCon
     public DbSet<ReceivedResult> ReceivedResults => Set<ReceivedResult>();
 
     public DbSet<ReceivedQualityControl> ReceivedQualityControls => Set<ReceivedQualityControl>();
+
+    public DbSet<LisPractice> LisPractices => Set<LisPractice>();
+
+    public DbSet<LisPracticeItem> LisPracticeItems => Set<LisPracticeItem>();
+
+    public DbSet<TestMapping> TestMappings => Set<TestMapping>();
+
+    /// <summary>El id de un equipo de la tabla <c>device</c>. Si no está, es un error de configuración.</summary>
+    public async Task<int> GetDeviceIdAsync(string deviceName, CancellationToken cancellationToken)
+    {
+        Device? device = await Devices.SingleOrDefaultAsync(d => d.Name == deviceName, cancellationToken);
+        if (device is null)
+        {
+            throw new InvalidOperationException($"El equipo '{deviceName}' no está en la tabla device.");
+        }
+
+        return device.Id;
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
