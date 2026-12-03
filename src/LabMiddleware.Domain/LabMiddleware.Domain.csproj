@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- El dominio no depende de ningún otro proyecto ni paquete (docs/11 §2). -->
+
+</Project>

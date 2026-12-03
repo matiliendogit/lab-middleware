@@ -32,6 +32,7 @@ Marcas en los documentos: **[Hecho]** observado, **[Manual]** del manual del equ
 El código lo tiene que poder leer y mantener **un programador junior**. Cuando dos criterios choquen, gana la claridad.
 
 - **Simple primero.** La solución más directa que cumpla el documento. Nada de complejidad "por si acaso".
+- **Pasos explícitos** (pedido de MATI, 02/12). En una función compleja, cada paso va en su propia línea o en un método con un nombre que diga qué hace. No se encadenan LINQ largos, ternarios anidados ni expresiones "ingeniosas" para ahorrar líneas. Corto es bueno solo si se entiende de una lectura.
 - **Abstraer solo donde hay una variación real.** Hoy son: el adaptador de cada equipo (`IInstrumentAdapter`), la entrada de pedidos (`IOrderSource`), el reloj (`IClock`, para probar la jornada de 7:00) y el acceso a datos que el núcleo necesita. **No** crear interfaces con una sola implementación "por SOLID", ni repositorios genéricos, ni mediadores, ni CQRS, ni fábricas de fábricas.
 - **SOLID con criterio:** una responsabilidad por clase y por método; depender de abstracciones solo en las fronteras de arriba; no forzar patrones donde una función alcanza.
 - **Clean code:** nombres que digan qué es (`ProtocolNumberParser`, no `Helper`), métodos cortos, sin números mágicos (constantes con nombre, por ejemplo `VerticalTab = 0x0B`), sin código muerto ni comentado.

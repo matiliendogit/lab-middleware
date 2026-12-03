@@ -53,7 +53,10 @@ Las reglas para el código están en `CLAUDE.md`, incluido el **estilo**: legibl
 
 ```
 lab-middleware/
-├─ LabMiddleware.sln
+├─ LabMiddleware.slnx                solución (formato XML, el que crea el SDK de .NET 10)
+├─ Directory.Build.props             opciones comunes de compilación (.NET 10, nulos, advertencias como error)
+├─ Directory.Packages.props          versiones de los paquetes NuGet, en un solo lugar
+├─ .editorconfig                     formato y nombres del código
 ├─ CLAUDE.md                         reglas del proyecto
 ├─ datos-locales/                    registros sin anonimizar (en .gitignore)
 ├─ docs/                             copia de 00 a 11
@@ -135,7 +138,7 @@ Los mocks ya están en el repositorio y `datos-locales/` se rearma desde Drive (
 
   Opciones comunes: `--host`, `--port`, `--split N` (partir cada mensaje en lecturas de N bytes), `--concat` (pegar mensajes), `--delay ms`, `--no-ack-wait`, `--drop-after N` (cortar la conexión).
 
-- **[Supuesto] sobre el formato de `crudo_*.bin`:** la base dice que el anexo A son "copias byte a byte del registro crudo". Se asume que el archivo es la concatenación de lo recibido. Antes de programar `replay`, abrir un `crudo_*.bin` real con un visor hexadecimal y confirmarlo; si tiene encabezados propios de ReceptorLis, adaptar la lectura.
+- **[Hecho] formato de `crudo_*.bin` (verificado el 02/12):** es la concatenación de lo recibido, con el marco y sin encabezados propios de ReceptorLis. `crudo_20261128_172.16.0.113.bin` pesa 1178 bytes = 297 + 289 + 297 + 295, sin bytes fuera de marco, y cada mensaje coincide campo por campo con el anexo A salvo `PID-5` y `OBR-2` (§1.2). `replay` igual separa por el marco e ignora lo que esté afuera.
 - **Pruebas:** `send` de los 4 mensajes recibe 4 ACK; el diario contiene exactamente esos bytes; una IP no autorizada se rechaza; la conexión sin tráfico no se cierra; `anonymize` mantiene el tamaño de cada mensaje y la cantidad de separadores; `replay` de `anexoA_sesion_completa.bin` manda 4 mensajes.
 - **Terminado cuando:** con la herramienta en la misma PC, el ACK sale en menos de 40 ms (referencia de la base), los bytes del diario son idénticos a los fixtures, y un `crudo_*.bin` real de ReceptorLis se reenvía completo.
 

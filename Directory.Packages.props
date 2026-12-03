@@ -1,0 +1,17 @@
+<!--
+  Versiones de los paquetes NuGet de toda la solución (Central Package Management).
+  Cada .csproj pide el paquete sin versión; la versión se cambia solo acá.
+-->
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <ItemGroup Label="Pruebas">
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <!-- NUnit 4 y no 5: la 5.0 salió en 09/2026 y NUnit.Analyzers todavía es de la línea 4. -->
+    <PackageVersion Include="NUnit" Version="4.6.1" />
+    <PackageVersion Include="NUnit.Analyzers" Version="4.15.0" />
+    <PackageVersion Include="NUnit3TestAdapter" Version="6.3.1" />
+  </ItemGroup>
+</Project>
