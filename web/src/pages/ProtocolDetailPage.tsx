@@ -1,3 +1,4 @@
+import EditIcon from '@mui/icons-material/Edit'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Paper from '@mui/material/Paper'
@@ -10,12 +11,13 @@ import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { api, type ResultDto } from '../api/endpoints'
 import { useApiAction } from '../api/useApiAction'
 import ActionFeedback from '../components/ActionFeedback'
 import DeterminationRows from '../components/DeterminationRows'
 import PromptDialog from '../components/PromptDialog'
+import ProtocolFormDialog from '../components/ProtocolFormDialog'
 import { formatDate } from '../format'
 
 /** El detalle de un protocolo (doc 07 §2.2): una fila por determinación pedida (R30), con sus acciones. */
@@ -25,6 +27,8 @@ export default function ProtocolDetailPage() {
   const action = useApiAction()
   const [selected, setSelected] = useState<ResultDto[]>([])
   const [isAskingFactor, setIsAskingFactor] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
+  const navigate = useNavigate()
 
   if (error) {
     return <Alert severity="error">{error.message}</Alert>
@@ -49,10 +53,16 @@ export default function ProtocolDetailPage() {
   return (
     <Stack spacing={2}>
       <Paper variant="outlined" sx={{ p: 2 }}>
-        <Typography variant="h5" component="h2">
-          Protocolo {protocol.number}
-          {protocol.number !== protocol.originalNumber && ` (original ${protocol.originalNumber})`}
-        </Typography>
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+          <Typography variant="h5" component="h2" sx={{ flexGrow: 1 }}>
+            Protocolo {protocol.number}
+            {protocol.number !== protocol.originalNumber && ` (original ${protocol.originalNumber})`}
+            {protocol.origin === 'Manual' && ' · creado a mano'}
+          </Typography>
+          <Button size="small" startIcon={<EditIcon />} onClick={() => setIsEditing(true)}>
+            Editar datos
+          </Button>
+        </Stack>
         <Typography>
           {patient.name} · {patient.ageText} años · Médico: {patient.physician} · {patient.healthInsurance}
         </Typography>
@@ -94,6 +104,16 @@ export default function ProtocolDetailPage() {
           </TableBody>
         </Table>
       </Paper>
+      {isEditing && (
+        <ProtocolFormDialog
+          protocol={protocol}
+          onSaved={(newNumber) => {
+            setIsEditing(false)
+            navigate(`/protocolos/${newNumber}`, { replace: true })
+          }}
+          onClose={() => setIsEditing(false)}
+        />
+      )}
       {isAskingFactor && (
         <PromptDialog title="Factor de dilución" label="Multiplicar por" onConfirm={applyFactor} onClose={() => setIsAskingFactor(false)} />
       )}

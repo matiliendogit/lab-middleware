@@ -1,6 +1,9 @@
 import EditIcon from '@mui/icons-material/Edit'
 import PriorityHighIcon from '@mui/icons-material/PriorityHigh'
+import AddIcon from '@mui/icons-material/Add'
 import Alert from '@mui/material/Alert'
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import Link from '@mui/material/Link'
 import Paper from '@mui/material/Paper'
@@ -16,8 +19,9 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Tooltip from '@mui/material/Tooltip'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link as RouterLink } from 'react-router'
+import { Link as RouterLink, useNavigate } from 'react-router'
 import { api, type ProtocolFilter } from '../api/endpoints'
+import ProtocolFormDialog from '../components/ProtocolFormDialog'
 import StateChip from '../components/StateChip'
 import { protocolChip } from '../components/stateLook'
 import { formatDate } from '../format'
@@ -33,6 +37,8 @@ const filters: { value: ProtocolFilter; label: string }[] = [
 export default function ProtocolsPage() {
   const [filter, setFilter] = useState<ProtocolFilter>('Pending')
   const [search, setSearch] = useState('')
+  const [isCreating, setIsCreating] = useState(false)
+  const navigate = useNavigate()
   const { data: protocols, error } = useQuery({
     queryKey: ['protocols', filter, search],
     queryFn: () => api.protocols(filter, search),
@@ -54,6 +60,10 @@ export default function ProtocolsPage() {
           ))}
         </ToggleButtonGroup>
         <TextField size="small" label="Buscar por número" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <Box sx={{ flexGrow: 1 }} />
+        <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setIsCreating(true)}>
+          Crear protocolo a mano
+        </Button>
       </Stack>
       {error && <Alert severity="error">{error.message}</Alert>}
       <Paper variant="outlined">
@@ -101,6 +111,9 @@ export default function ProtocolsPage() {
           </TableBody>
         </Table>
       </Paper>
+      {isCreating && (
+        <ProtocolFormDialog onSaved={(number) => navigate(`/protocolos/${number}`)} onClose={() => setIsCreating(false)} />
+      )}
     </Stack>
   )
 }

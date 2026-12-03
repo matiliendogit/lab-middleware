@@ -28,6 +28,13 @@ export function formatTime(iso: string | null | undefined): string {
   return timeFormat.format(new Date(iso))
 }
 
+/** Hoy en el puesto, como fecha sin hora de la API ("2026-11-26"). */
+export function todayIsoDate(now: Date = new Date()): string {
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
 /** Una fecha sin hora de la API ("2026-11-26"), sin pasar por zonas horarias: "26/11/2026". */
 export function formatDate(isoDate: string): string {
   const [year, month, day] = isoDate.split('-')

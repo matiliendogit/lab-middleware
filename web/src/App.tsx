@@ -5,8 +5,11 @@ import Toolbar from '@mui/material/Toolbar'
 import Typography from '@mui/material/Typography'
 import { Link, Route, Routes } from 'react-router'
 import StatusBar from './components/StatusBar'
+import ConfigPage from './pages/ConfigPage'
+import ControlsPage from './pages/ControlsPage'
 import ProtocolDetailPage from './pages/ProtocolDetailPage'
 import ProtocolsPage from './pages/ProtocolsPage'
+import SamplesPage from './pages/SamplesPage'
 import TrayPage from './pages/TrayPage'
 
 /** El armazón de todas las pantallas: menú, barra de estado y la pantalla elegida (doc 07 §2). */
@@ -24,6 +27,15 @@ export default function App() {
           <Button color="inherit" component={Link} to="/bandeja">
             Bandeja
           </Button>
+          <Button color="inherit" component={Link} to="/muestras">
+            Muestras
+          </Button>
+          <Button color="inherit" component={Link} to="/controles">
+            Controles
+          </Button>
+          <Button color="inherit" component={Link} to="/configuracion">
+            Configuración
+          </Button>
         </Toolbar>
       </AppBar>
       <StatusBar />
@@ -32,6 +44,9 @@ export default function App() {
           <Route path="/" element={<ProtocolsPage />} />
           <Route path="/protocolos/:number" element={<ProtocolDetailPage />} />
           <Route path="/bandeja" element={<TrayPage />} />
+          <Route path="/muestras" element={<SamplesPage />} />
+          <Route path="/controles" element={<ControlsPage />} />
+          <Route path="/configuracion" element={<ConfigPage />} />
         </Routes>
       </Container>
     </>

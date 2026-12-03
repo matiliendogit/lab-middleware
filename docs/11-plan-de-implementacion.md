@@ -270,6 +270,15 @@ Se hace en dos partes, en este orden: primero la API (se prueba sola, sin front)
 
 **Tiempo real:** consulta cada 5 s, sin SignalR.
 
+- **H10c. Resultado (03/12):** las pantallas que faltaban, sin cambios en la API.
+  - **Muestras** (07 §2.4): por `OBR-3`, con `PID-5`, urgente, tipo, horas y cada resultado con el valor del equipo y su protocolo. Solo lectura; asignar la muestra sigue en la bandeja.
+  - **Controles** (07 §2.5): tabla de solo lectura.
+  - **Configuración** (07 §2.6): en el mapeo se editan activa y decimales (0 a 6 o "como llega"), con confirmación explícita porque afecta a todas las hojas. Equipo, carpeta de PDF y espera se muestran, pero se cambian en appsettings (D29).
+  - **Protocolos a mano:** un diálogo para crear (número, fecha, paciente y prácticas del catálogo) desde la lista y desde la bandeja, y para editar número y paciente desde el detalle. Las reglas (número único, solo dígitos) las valida el backend y el error se muestra en el diálogo.
+  - **Diferencias con 07 §2.6:** motivos de edición y retención no se editan desde la web: los motivos son fijos en el código (`EditReason`) y la retención llega en H12.
+  - **Verificación:** `npm run lint`, `npm run test` (9 pruebas) y `npm run build` sin errores; `dotnet test` en verde. En el navegador, con el Host real: configuración y su confirmación, el alta con un número inválido (el error del backend aparece en el diálogo) y muestras vacías. Queda la prueba manual guiada de MATI (dos navegadores, simulador, `dotnet publish`).
+  - **Nota:** en Windows, Vitest falla si se corre desde una ruta con la unidad en minúscula (`/d/...` de Git Bash); desde `D:\` funciona.
+
 - **H10b. Resultado (03/12):** front en `web/`.
   - **Base:** plantilla actual de Vite (React 19, oxlint en lugar de ESLint, sin Prettier), MUI 9 con el tema de 07 §1.1, Roboto local (`@fontsource/roboto`, la LAN no tiene internet), React Router 8 y TanStack Query.
   - **TypeScript 5.9:** `openapi-typescript` todavía no soporta la 7.

@@ -1,4 +1,4 @@
-import type { DeterminationState, ProtocolStatus, ReviewCaseType } from './api/endpoints'
+import type { DeterminationState, ProtocolStatus, ReviewCaseType, Schemas } from './api/endpoints'
 
 // Textos en español de lo que la API manda por nombre. Solo presentación: las reglas están en el backend.
 
@@ -14,6 +14,13 @@ export const protocolStatusLabels: Record<ProtocolStatus, string> = {
   Partial: 'Parcial',
   InReview: 'Con revisión',
   Complete: 'Completo',
+}
+
+export const testKindLabels: Record<Schemas['TestKind'], string> = {
+  Measured: 'Medida',
+  CalculatedByDevice: 'Calculada por el equipo',
+  TypedInDevice: 'Cargada en el equipo',
+  Unknown: 'Desconocida',
 }
 
 export const caseTypeLabels: Record<ReviewCaseType, string> = {
