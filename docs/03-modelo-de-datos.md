@@ -11,7 +11,7 @@ Base: PostgreSQL (D3). Esquema conceptual: nombres y tipos orientativos, no son 
 
 Los resultados recibidos se pueden **recalcular** desde los bytes del mensaje crudo. Por eso, si cambia el parser (por ejemplo, al resolver un pendiente), se puede reprocesar sin perder nada.
 
-**Protección en la base, no solo en la aplicación:** el usuario de base del middleware no tiene permiso de `UPDATE` ni `DELETE` sobre las tablas inmutables; la purga corre con otro rol. [Propuesta]
+**Protección en la base, no solo en la aplicación:** el usuario de base del middleware no tiene permiso de `UPDATE` ni `DELETE` sobre las tablas inmutables; la purga corre con otro rol. Implementado en H5a con tres roles (§7): `lab_owner`, `lab_app` y `lab_purge`. La única excepción es el cierre de una conexión: `lab_app` puede cambiar solo `closed_at` y `close_reason` de `device_connection`.
 
 ## 2. Diagrama
 
@@ -43,22 +43,20 @@ erDiagram
 | id | serial | — |
 | nombre | text | "BS-200E" |
 | adaptador | text | Qué adaptador lo atiende |
-| puerto | int | R1, hoy 5150 |
-| ip_autorizadas | inet[] | R1 |
 | activo | bool | — |
 
-Es configuración y se edita, pero cada cambio va a `evento_auditoria`.
+Es configuración y se edita, pero cada cambio va a `evento_auditoria`. **Desde H5a:** el puerto y las IP autorizadas (R1) no están en la tabla sino en appsettings (`Bs200e:ListenPort`, `Bs200e:AllowedAddresses`), porque dependen de la PC (D29). La migración carga el BS-200E con id 1.
 
 ### `conexion`
 
 | Columna | Tipo | Nota |
 |---|---|---|
-| id | bigserial | — |
+| id | uuid | El id de conexión del diario (desde H5a; no lo genera la base) |
 | equipo_id | int | — |
 | ip_remota, puerto_remoto | inet, int | — |
 | abierta_en | timestamptz (reloj host) | R3 |
 | cerrada_en | timestamptz | Nulo mientras está abierta |
-| motivo_cierre | text | R3: cierre remoto, error, apagado del servicio |
+| motivo_cierre | text | R3: cierre remoto, reemplazada, error, apagado del servicio, sin cierre registrado (después de un corte del servicio) |
 
 ### `mensaje_crudo`
 
@@ -66,17 +64,17 @@ Es configuración y se edita, pero cada cambio va a `evento_auditoria`.
 |---|---|---|
 | id | bigserial | — |
 | conexion_id | bigint | — |
-| diario_archivo, diario_posicion | text, bigint | Clave de idempotencia con el diario |
+| diario_archivo, diario_posicion | text, bigint | Clave de idempotencia con el diario, junto con el equipo (índice único). El archivo va sin carpeta (`2026-12-03.jsonl`): la ruta depende de la PC (D29) |
 | recibido_en | timestamptz con ms (reloj host) | R28 |
+| tipo_registro | text | `Message` o el tipo de pedazo (doc 04 §2.1). Agregado en H5a: los pedazos también se guardan |
 | bytes | bytea | Exactos (R8). Tamaño observado ~300 bytes **[Hecho]** |
 | sha256 | bytea | Detección de retransmisiones |
 | tipo_mensaje | text | `MSH-9`, p. ej. `ORU^R01` |
 | msh10 | text | Número de mensaje |
 | msh7_texto | text | Hora del equipo, sin convertir (R28) |
 | msh16 | text | 0 paciente, 2 control (R14) |
-| ack_bytes | bytea | El ACK exacto enviado, nulo si no se respondió (R10) |
-| ack_enviado_en | timestamptz | — |
-| parseo_estado | text | ok / error / no aplica |
+| ack_bytes | bytea | El ACK exacto enviado, nulo si no se respondió (R10). Sale del diario (doc 04 §2.2). **Decisión de MATI (03/12):** no hay `ack_enviado_en`; el ACK sale unos ms después de `recibido_en` |
+| parseo_estado | text | ok / error / no aplica (pedazos) |
 | parseo_error | text | — |
 
 ### `resultado_recibido` (paciente, `MSH-16` = 0)
@@ -108,6 +106,7 @@ Una fila por `OBX` (en el BS-200E, una por mensaje **[Hecho]**).
 | obx13_texto, obx14_texto | text | "Resultado original" y hora **[Manual]** |
 | dilucion_auto | text | sí / no / desconocido. **[Pendiente]** P-D2. "sí" cuando el mensaje traiga una marca de dilución o repetición del equipo; mientras P-D2 siga pendiente, "desconocido" (D33) |
 | desfase_reloj_seg | numeric | `recibido_en` menos `MSH-7`, R28 |
+| problemas_identificacion, problemas_parseo | text[] | Agregados en H5a: por qué la identificación (`PID-5`) o el resultado van a revisión (doc 04 §4.1 y §4.2). Los casos de revisión los abre H8 a partir de estas columnas |
 
 ### `control_recibido` (`MSH-16` = 2)
 
@@ -315,3 +314,29 @@ Todo se conserva **al menos 24 h después de cerrada su jornada**, y como máxim
 | Controles de calidad | Misma regla por ahora. Cuando llegue la fase de controles internos, probablemente necesiten más retención (es su razón de ser). |
 
 **Observación crítica.** Una retención corta reduce el riesgo de privacidad, pero hace que un error detectado al día siguiente en el LIS ya no se pueda rastrear hasta los bytes del equipo. Si eso importa, conviene conservar el diario crudo (que pesa poco: ~300 bytes por resultado **[Hecho]**) más tiempo que la interpretación. Es decisión del usuario.
+
+## 7. Implementación (desde H5a)
+
+**Decisiones de MATI (03/12):** EF Core con Npgsql; las migraciones se aplican en un paso aparte con el rol dueño, nunca desde el servicio; en H5 solo se crea la capa inmutable, y cada tabla de la interpretación llega con el hito que la usa (mapeo y catálogo en H6, PDF en H7, muestras, protocolos, asignaciones y revisión en H8, ediciones y auditoría en H9).
+
+Los nombres de este documento son conceptuales; en la base van en inglés y en snake_case (CLAUDE.md):
+
+| Doc 03 | Tabla | Código (`LabMiddleware.Persistence/Entities`) |
+|---|---|---|
+| `equipo` | `device` | `Device` |
+| `conexion` | `device_connection` | `DeviceConnection` |
+| `mensaje_crudo` | `raw_message` | `RawMessage` |
+| `resultado_recibido` | `received_result` | `ReceivedResult` |
+| `control_recibido` | `received_quality_control` | `ReceivedQualityControl` |
+
+Las columnas siguen el mismo criterio (`recibido_en` → `received_at`, `msh10` → `message_control_id`, `msh7_texto` → `device_time_text`, `msh16` → `result_type`, `obx3_codigo` → `test_code`). Ninguna clave foránea borra en cascada: la purga (H12) borra cada tabla a propósito.
+
+**Roles** (los crea `tools/deploy/New-LabDatabase.ps1`; los permisos los da la migración):
+
+| Rol | Permisos |
+|---|---|
+| `lab_owner` | Dueño de la base y de las tablas; aplica las migraciones |
+| `lab_app` (el servicio) | `SELECT` en `device`; `SELECT` e `INSERT` en las cuatro tablas inmutables; `UPDATE` solo de `closed_at` y `close_reason` de `device_connection` |
+| `lab_purge` | `SELECT` y `DELETE` en las cuatro tablas inmutables |
+
+Las pruebas de `LabMiddleware.Persistence.Tests` verifican que `lab_app` no puede editar, borrar ni cambiar el esquema.
