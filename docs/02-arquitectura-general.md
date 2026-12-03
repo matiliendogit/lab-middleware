@@ -238,7 +238,7 @@ flowchart LR
 | Decimales | Tipo `decimal` de .NET y `numeric` de PostgreSQL, conversión con cultura invariante | R24 | — |
 | API | ASP.NET Core en el mismo proceso: API REST (JSON) con contrato **OpenAPI** generado por ASP.NET Core y guardado en el repositorio | **[Decisión] D31** | Los valores de resultados viajan como **texto** ya formateado (más el número exacto como texto si hace falta), nunca como número de JavaScript (K28). Errores con el formato estándar de ASP.NET Core (`ProblemDetails`); conflicto de edición entre puestos como `409`. |
 | Front | **React + TypeScript con Vite**, en la carpeta `web/` del mismo repositorio. Se compila a archivos estáticos que la API sirve | **[Decisión] D31** | Componentes con **MUI** y tema blanco, gris y azul (**[Decisión] D32**, [07](07-interfaz-y-salida.md) §1.1). Node.js solo en la PC de desarrollo. |
-| Tiempo real | **SignalR** desde la API, solo con avisos chicos ("cambió el protocolo X"); el front vuelve a pedir los datos a la API | [Propuesta] | Si en H10 resulta innecesario, alcanza con consultar cada pocos segundos. Los datos nunca viajan por SignalR: la API REST es la única fuente. |
+| Tiempo real | **Consulta cada 5 s** desde el front (TanStack Query), y enseguida después de cada acción propia. SignalR quedó afuera | [Decisión] MATI, 03/12 (H10) | Con 4 puestos la carga es mínima. La API REST es la única fuente de datos. |
 | PDF entrada | PdfPig | [Decisión] | Licencia Apache 2.0. |
 | PDF salida | QuestPDF o equivalente | [Decisión] | Revisar licencia (D4). |
 | Registro técnico | Archivos de registro rotativos en el host | [Propuesta] | Separados del diario: el diario es dato, el registro es diagnóstico. |

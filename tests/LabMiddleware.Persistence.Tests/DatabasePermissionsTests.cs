@@ -42,8 +42,9 @@ public class DatabasePermissionsTests
         Assert.That(exception?.SqlState, Is.EqualTo(PostgresErrorCodes.InsufficientPrivilege));
     }
 
-    // H6: el servicio solo lee el catálogo y el mapeo. Editarlos desde la web, con auditoría, llega en H10.
-    [TestCase("UPDATE test_mapping SET is_active = false")]
+    // H6 y H10a: del catálogo y el mapeo, el servicio solo puede cambiar la variante activa y los decimales.
+    [TestCase("UPDATE test_mapping SET test_code = 'x'")]
+    [TestCase("UPDATE lis_practice SET name = 'x'")]
     [TestCase("DELETE FROM test_mapping")]
     [TestCase("INSERT INTO lis_practice (code, name, kind, active) VALUES ('999', 'X', 'Simple', true)")]
     [TestCase("DELETE FROM lis_practice_item")]
@@ -75,6 +76,14 @@ public class DatabasePermissionsTests
         int deleted = await ExecuteAsync(DatabaseSetUp.Connections.Purge, sql);
 
         Assert.That(deleted, Is.Zero);
+    }
+
+    [Test]
+    public async Task AppRole_CanChangeOnlyTheActiveVariantAndTheDecimals()
+    {
+        int updated = await ExecuteAsync(DatabaseSetUp.Connections.App, "UPDATE test_mapping SET is_active = is_active, decimals = decimals WHERE test_code = '412'");
+
+        Assert.That(updated, Is.EqualTo(1));
     }
 
     [Test]

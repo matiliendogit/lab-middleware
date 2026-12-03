@@ -49,7 +49,7 @@ Las mismas ideas, aplicadas al front:
 - **TypeScript estricto** (`"strict": true`), sin `any`. Los tipos de la API se **generan** desde `api/openapi.json`; no se escriben a mano.
 - **Componentes de función y hooks.** Un componente por archivo, en PascalCase, con el mismo nombre que el archivo (`ProtocolDetail.tsx`). Si un componente pasa de unas 150 líneas o hace dos cosas, se parte.
 - **Estructura fija:** `src/pages/` (una por pantalla de 07), `src/components/` (solo lo que se reutiliza de verdad), `src/api/` (todas las llamadas HTTP; ningún `fetch` fuera de ahí).
-- **Estado simple:** `useState` local primero; datos del servidor con una sola herramienta (la que se confirme en H10, sugerida TanStack Query). Nada de Redux ni contextos globales "por si acaso".
+- **Estado simple:** `useState` local primero; datos del servidor con **TanStack Query** (confirmada en H10, con consulta cada 5 s en lugar de SignalR). Nada de Redux ni contextos globales "por si acaso".
 - **Componentes: Material UI (MUI)**, la única librería de UI (D32). Colores **solo desde el tema** (`web/src/theme.ts`, copia de docs/07 §1.1: blanco, gris y azul): usar `color="primary"`, `"error"`, `"warning"`, etc., nunca colores sueltos como `#f00` en un componente. El color nunca es la única señal de un estado: siempre con texto o ícono. Sin CSS propio extenso ni otras librerías de componentes.
 - **Abstraer cuando hay repetición real** (tres veces), no antes: nada de componentes genéricos configurables con diez *props*.
 - **Sin lógica de negocio** (regla 13) y **sin aritmética con resultados** (regla 4).

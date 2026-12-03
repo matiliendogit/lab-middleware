@@ -51,6 +51,9 @@ public sealed class PdfFolderPoller
         _logger = logger;
     }
 
+    /// <summary>Cómo estaba la carpeta en la última vuelta, para la barra de estado (doc 07 §2.1); null antes de la primera.</summary>
+    public PdfFolderStatus? LastStatus { get; private set; }
+
     /// <summary>Sondea hasta que se cancela.</summary>
     public async Task RunAsync(CancellationToken stoppingToken)
     {
@@ -78,6 +81,7 @@ public sealed class PdfFolderPoller
     public async Task ProcessPendingAsync(CancellationToken cancellationToken)
     {
         string[]? files = ListPdfFiles();
+        LastStatus = new PdfFolderStatus(IsAvailable: files is not null, _timeProvider.GetUtcNow());
         if (files is null)
         {
             return;
@@ -321,3 +325,6 @@ public sealed class PdfFolderPoller
 
     private sealed record FileSnapshot(long Length, DateTime LastWriteTimeUtc);
 }
+
+/// <summary>Si la carpeta compartida respondió en una vuelta del sondeo, y cuándo.</summary>
+public sealed record PdfFolderStatus(bool IsAvailable, DateTimeOffset PolledAt);

@@ -396,6 +396,11 @@ Los nombres de este documento son conceptuales; en la base van en inglés y en s
 - **No se agrega `paciente_original`:** el de un PDF queda en `pdf_document.order_json`, y el de un protocolo manual, en su evento de creación en `audit_event`.
 - **`review_case.status = Discarded`:** lo que el operador descartó no se vuelve a cruzar.
 
+**Decimales del mapeo (H10a, 03/12).**
+- **`test_mapping.decimals`** (nulo) sale de los informes del LIS (doc 05 §8): GLU, UREA, CREA y bilirrubinas con 2; GOT, GPT, FAL, COL, TG y GGT con 0, con sus variantes.
+- **Sin dato:** el valor se muestra como lo manda el equipo, sin ceros de más (decisión de MATI).
+- **Permisos:** `lab_app` puede cambiar solo `is_active` y `decimals` (permiso por columna), con un evento `UpdateMapping` en la auditoría.
+
 **El estado de un resultado no se guarda: sale de los datos.**
 - **Asignado:** tiene una asignación vigente.
 - **Sin asignar o en revisión:** tiene un caso abierto, propio o de su muestra.
