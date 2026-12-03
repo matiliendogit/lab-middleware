@@ -1541,7 +1541,7 @@
             "format": "uint32"
           },
           "type": {
-            "type": "string"
+            "$ref": "#/components/schemas/ReviewCaseType"
           },
           "reason": {
             "type": "string"

@@ -55,7 +55,7 @@ Las mismas ideas, aplicadas al front:
 - **Sin lógica de negocio** (regla 13) y **sin aritmética con resultados** (regla 4).
 - **Textos al usuario en español**, fechas y horas con una única función de formato.
 - **Dependencias:** no agregar paquetes npm sin un motivo concreto; cada paquete nuevo se menciona en el resumen del hito.
-- **Calidad:** ESLint y Prettier con la configuración de la plantilla de Vite; `npm run lint` y `npm run build` sin errores. Pruebas con Vitest solo donde hay lógica de presentación.
+- **Calidad:** el linter de la plantilla de Vite (desde H10b es **oxlint**, sin Prettier); `npm run lint` y `npm run build` sin errores. Pruebas con Vitest solo donde hay lógica de presentación. TypeScript 5.9 en `web/`: `openapi-typescript` todavía no soporta la 7.
 - **Idioma de los nombres en el código:** inglés, igual que el backend. Comentarios y mensajes al usuario, en español.
 
 ## Entorno
@@ -70,7 +70,7 @@ Las mismas ideas, aplicadas al front:
 - Migraciones (EF Core, decisión de MATI del 03/12): siempre con el rol dueño `lab_owner`, nunca desde el servicio. `dotnet tool restore` una vez; `dotnet ef migrations add <Nombre> --project src/LabMiddleware.Persistence --output-dir Migrations` para crear una; `tools/dev/Update-DevDatabase.ps1` para aplicarlas a la base de desarrollo (las pruebas preparan la suya solas).
 - Catálogo de prácticas y mapeo de pruebas (H6): la semilla es `src/LabMiddleware.Persistence/Seed/bs200e-catalog.json` y la carga la migración `AddTestCatalog` una sola vez. Antes de producción, para cambiarla: editar el JSON (las pruebas de `CatalogSeedTests` lo comparan con el doc 09) y recrear la base de desarrollo. Una vez en producción, los cambios se hacen desde la web (H10), nunca editando el JSON.
 - Comandos backend: `dotnet build`, `dotnet test`, `dotnet run --project src/LabMiddleware.Host`.
-- Comandos front (desde H10, en `web/`): `npm install`, `npm run dev` (con *proxy* a la API local), `npm run lint`, `npm run test`, `npm run build` (deja el resultado en `wwwroot` del Host).
+- Comandos front (desde H10, en `web/`): `npm install`, `npm run dev` (con *proxy* a la API local), `npm run lint`, `npm run test`, `npm run build` (deja el resultado en `wwwroot` del Host, fuera de git), `npm run gen:api` (tipos desde `api/openapi.json` después de cambiar la API).
 - Simulador: `dotnet run --project tools/Bs200eSim -- <comando>` (ver doc 11, H4).
 - Datos de prueba reales: `datos-locales/` (ver `tests/mocks/README.md`).
 - Protocolos PDF (H7): sección `PdfFolder` de appsettings. En desarrollo, el Host lee `pdf-entrada` y copia a `pdf-copias`, las dos junto al programa (`bin/`, fuera de git). Solo toma los PDF modificados en las últimas 48 h. Los PDF mock de las pruebas se generan con `tests/Shared/Pdf` (copian los 2 ejemplos, con un DNI inventado). Ningún PDF va a git.

@@ -75,8 +75,13 @@ builder.Services.AddOpenApi(options => options.AddSchemaTransformer(OpenApiEnums
 
 var app = builder.Build();
 
+// El front compilado (npm run build) vive en wwwroot (D31). Las rutas del front caen en index.html.
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.MapOpenApi();
 app.MapLabApi();
+app.MapFallbackToFile("index.html");
 
 app.Run();
 

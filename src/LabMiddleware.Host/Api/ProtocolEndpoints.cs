@@ -1,5 +1,6 @@
 using LabMiddleware.Application.Editing;
 using LabMiddleware.Application.Orders;
+using LabMiddleware.Domain.Cross;
 using LabMiddleware.Domain.Protocols;
 using LabMiddleware.Persistence;
 using LabMiddleware.Persistence.Entities;
@@ -22,7 +23,7 @@ public sealed record ProtocolSummaryDto(
     ProtocolStatus Status);
 
 /// <summary>Un caso abierto sobre una determinación, para decidir desde el detalle (aceptar el aviso, elegir).</summary>
-public sealed record OpenCaseDto(long Id, uint Version, string Type, string Reason);
+public sealed record OpenCaseDto(long Id, uint Version, ReviewCaseType Type, string Reason);
 
 /// <param name="Version">La versión de la determinación que hay que mandar al elegir un resultado (escenario 11).</param>
 public sealed record DeterminationDto(
@@ -160,7 +161,7 @@ internal static class ProtocolEndpoints
             List<long> resultIds = assignments.Where(a => a.ProtocolDeterminationId == determination.Id).Select(a => a.ReceivedResultId).ToList();
             List<OpenCaseDto> cases = openCases
                 .Where(c => c.ProtocolDeterminationId == determination.Id)
-                .Select(c => new OpenCaseDto(c.Id, c.Version, c.Type, c.Reason))
+                .Select(c => new OpenCaseDto(c.Id, c.Version, Enum.Parse<ReviewCaseType>(c.Type), c.Reason))
                 .ToList();
 
             determinations.Add(new DeterminationDto(
