@@ -11,4 +11,9 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- La semilla del catálogo viaja dentro del programa: la lee la migración AddTestCatalog (H6). -->
+    <EmbeddedResource Include="Seed\bs200e-catalog.json" LogicalName="bs200e-catalog.json" />
+  </ItemGroup>
+
 </Project>

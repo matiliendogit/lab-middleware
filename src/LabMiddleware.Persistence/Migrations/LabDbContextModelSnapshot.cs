@@ -102,6 +102,52 @@ namespace LabMiddleware.Persistence.Migrations
                     b.ToTable("device_connection", (string)null);
                 });
 
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.LisPractice", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.HasKey("Code")
+                        .HasName("pk_lis_practice");
+
+                    b.ToTable("lis_practice", (string)null);
+                });
+
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.LisPracticeItem", b =>
+                {
+                    b.Property<string>("PracticeCode")
+                        .HasColumnType("text")
+                        .HasColumnName("practice_code");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<int>("ItemOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("item_order");
+
+                    b.HasKey("PracticeCode", "Name")
+                        .HasName("pk_lis_practice_item");
+
+                    b.ToTable("lis_practice_item", (string)null);
+                });
+
             modelBuilder.Entity("LabMiddleware.Persistence.Entities.RawMessage", b =>
                 {
                     b.Property<long>("Id")
@@ -439,6 +485,68 @@ namespace LabMiddleware.Persistence.Migrations
                     b.ToTable("received_result", (string)null);
                 });
 
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.TestMapping", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DeviceId")
+                        .HasColumnType("integer")
+                        .HasColumnName("device_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsVerified")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_verified");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("PanelItem")
+                        .HasColumnType("text")
+                        .HasColumnName("panel_item");
+
+                    b.Property<string>("PracticeCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("practice_code");
+
+                    b.Property<string>("TestCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("test_code");
+
+                    b.Property<string>("TestName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("test_name");
+
+                    b.Property<string>("Variant")
+                        .HasColumnType("text")
+                        .HasColumnName("variant");
+
+                    b.HasKey("Id")
+                        .HasName("pk_test_mapping");
+
+                    b.HasIndex("DeviceId", "TestCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_test_mapping_device_id_test_code");
+
+                    b.HasIndex("PracticeCode", "PanelItem")
+                        .HasDatabaseName("ix_test_mapping_practice_code_panel_item");
+
+                    b.ToTable("test_mapping", (string)null);
+                });
+
             modelBuilder.Entity("LabMiddleware.Persistence.Entities.DeviceConnection", b =>
                 {
                     b.HasOne("LabMiddleware.Persistence.Entities.Device", null)
@@ -447,6 +555,16 @@ namespace LabMiddleware.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_device_connection_device_device_id");
+                });
+
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.LisPracticeItem", b =>
+                {
+                    b.HasOne("LabMiddleware.Persistence.Entities.LisPractice", null)
+                        .WithMany()
+                        .HasForeignKey("PracticeCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lis_practice_item_lis_practice_practice_code");
                 });
 
             modelBuilder.Entity("LabMiddleware.Persistence.Entities.RawMessage", b =>
@@ -498,6 +616,29 @@ namespace LabMiddleware.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_received_result_raw_message_raw_message_id");
+                });
+
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.TestMapping", b =>
+                {
+                    b.HasOne("LabMiddleware.Persistence.Entities.Device", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_test_mapping_device_device_id");
+
+                    b.HasOne("LabMiddleware.Persistence.Entities.LisPractice", null)
+                        .WithMany()
+                        .HasForeignKey("PracticeCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_test_mapping_lis_practice_practice_code");
+
+                    b.HasOne("LabMiddleware.Persistence.Entities.LisPracticeItem", null)
+                        .WithMany()
+                        .HasForeignKey("PracticeCode", "PanelItem")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_test_mapping_lis_practice_item_practice_code_panel_item");
                 });
 
             modelBuilder.Entity("LabMiddleware.Persistence.Entities.RawMessage", b =>

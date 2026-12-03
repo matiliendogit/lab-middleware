@@ -37,6 +37,19 @@ public class DatabasePermissionsTests
         Assert.That(exception?.SqlState, Is.EqualTo(PostgresErrorCodes.InsufficientPrivilege));
     }
 
+    // H6: el servicio solo lee el catálogo y el mapeo. Editarlos desde la web, con auditoría, llega en H10.
+    [TestCase("UPDATE test_mapping SET is_active = false")]
+    [TestCase("DELETE FROM test_mapping")]
+    [TestCase("INSERT INTO lis_practice (code, name, kind, active) VALUES ('999', 'X', 'Simple', true)")]
+    [TestCase("DELETE FROM lis_practice_item")]
+    public void AppRole_CannotChangeTheCatalogYet(string sql)
+    {
+        PostgresException? exception = Assert.ThrowsAsync<PostgresException>(
+            () => ExecuteAsync(DatabaseSetUp.Connections.App, sql));
+
+        Assert.That(exception?.SqlState, Is.EqualTo(PostgresErrorCodes.InsufficientPrivilege));
+    }
+
     [Test]
     public void AppRole_CannotChangeTheSchema()
     {
