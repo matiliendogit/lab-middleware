@@ -210,6 +210,16 @@ Se divide en dos partes (03/12), cada una con su rama y su merge.
 - **Terminado cuando:** pasan esas pruebas y la idempotencia funciona con una carpeta local que simula la compartida.
 
 ### H8. Cruce y asignación
+Se divide en tres partes (03/12), cada una con su rama y su merge (decisiones de MATI en el doc 06 §0):
+- **H8a. Protocolos virtuales:** del PDF aceptado al protocolo con sus determinaciones (paneles por catálogo, otro equipo, práctica desconocida); reimpresiones; PDF rechazados a revisión.
+  - **Resultado (03/12):** 479 pruebas en verde, 19 de ellas nuevas:
+    - 7 del expansor de protocolos;
+    - 8 de escenario contra la base, entre ellas que 167541 da 15 determinaciones (12 que hace el equipo) y que 167662 tiene el cloro como de otro equipo;
+    - 1 del lector del catálogo;
+    - 3 de permisos de las tablas nuevas.
+- **H8b. Muestras y asignación automática.**
+- **H8c. Sugerencias, apellido que no coincide y calculadas (LDL, calcio corregido).**
+- **Los escenarios 9, 10, 11 y 14 pasan a H9** (necesitan ediciones); el 21 a H12.
 - Agrupación, asignación solo exacta y única (D30), esperando protocolo, sin asignar con sugerencias, varios protocolos, dilución propuesta, duplicados, variantes, calculadas y LDL ([06](06-cruce-y-asignacion.md)).
 - **Pruebas:** los escenarios 1 a 20 de 08 §2.3, combinando los mocks del BS-200E y los PDF mock, en los dos órdenes de llegada (PDF antes y después de los mensajes). Además, `replay` de una captura de ReceptorLis (`datos-locales/`, prueba manual): todo debe quedar en "esperando protocolo" o "sin asignar", nada asignado por error.
 - **Dilución automática (D33):** prueba con un mock sintético que manda dos resultados de la misma prueba y la misma muestra (simula una dilución automática del equipo): ambos se guardan, va a revisión sin preseleccionar y la hoja lo muestra pendiente; si después llega `DIL 1/N` de esa muestra, se preselecciona la manual. Cuando H14 muestre los bytes reales, se reemplaza el mock por uno basado en ellos.

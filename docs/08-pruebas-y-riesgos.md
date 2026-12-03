@@ -57,6 +57,17 @@ Escenarios con protocolos sintéticos y los resultados del anexo A:
 20. LDL calculada con TG = 150 o LDL = 70 → criterio no cumplido (límites excluidos).
 21. Retención: resultado a las 6:50 del 1/12 → sigue visible el 1/12 todo el día y se purga el 2/12 a las 7:00; un resultado "sin asignar" de la jornada D-2 no se purga y queda con aviso; PC apagada a las 7:00 → la purga corre al arrancar.
 
+**Qué hito cubre cada escenario (decisión de MATI, 03/12):**
+
+| Hito | Escenarios |
+|---|---|
+| H8b | 1, 2, 4 (muestras), 5, 6, 7, 8, 12, 16, 17, 18 y 19, más la dilución automática (D33) y el `replay` de las capturas |
+| H8c | 3, 4 (apellido), 13, 15 y 20 |
+| H9 | 9, 10, 11 y 14: necesitan ediciones |
+| H12 | 21 |
+
+H8a no tiene escenarios de esta lista: tiene sus propias pruebas de protocolos y reimpresiones.
+
 ### 2.4 Entrada de PDF
 
 Base: los dos protocolos ficticios del 30/11 (`P 167662 GIMENEZ.pdf`, `P 167541 LEZANO.pdf`). Resultado esperado de cada uno: los campos y la lista de [05](05-entrada-de-protocolos-pdf.md) §2. Casos a agregar: protocolo de varias páginas **[Pendiente]**, sin renglón libre, con código desconocido, misma impresión dos veces (hash distinto, contenido igual), reimpresión con un estudio agregado, archivo a medio copiar, archivo dañado, y un protocolo con nombre del paciente largo (para verificar que las anclas toleran el corrimiento de la columna derecha).

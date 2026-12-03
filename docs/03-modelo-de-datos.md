@@ -347,6 +347,21 @@ Los nombres de este documento son conceptuales; en la base van en inglés y en s
 | `practica_item` (H6) | `lis_practice_item` | `LisPracticeItem` |
 | `mapeo_prueba` (H6) | `test_mapping` | `TestMapping` |
 | `documento_pdf` (H7b) | `pdf_document` | `PdfDocument` |
+| `protocolo` (H8a) | `protocol` | `Protocol` |
+| `determinacion` (H8a) | `protocol_determination` | `ProtocolDetermination` |
+| (nueva, H8a) | `protocol_document` | `ProtocolDocument` |
+| `caso_revision` (H8a) | `review_case` | `ReviewCase` |
+
+**Protocolos (H8a, 03/12).**
+- **`protocol`:** se crea desde el PDF aceptado. El número es único (D27). El paciente va en `patient_json`, sin DNI ni saldo. El número vigente y las ediciones llegan en H9.
+- **`protocol_document`:** reemplaza a `protocolo.documento_pdf_id`. Registra cada PDF de un protocolo y con qué relación: lo creó (`Created`), es otra impresión igual (`SameContent`) o es una impresión con cambios (`ChangedContent`). Así se conservan las reimpresiones.
+- **`protocol_determination.state`:** `Pending`, `Received`, `InReview`, `NotDoneByThisDevice` o `UnknownPractice`. "Sin código (manual)" no se crea, porque hoy todas las pruebas tienen código.
+- **`review_case`:**
+  - tiene un `subject_key` (tipo y referencias) con índice único mientras el caso está abierto, así que volver a procesar no abre dos veces el mismo caso;
+  - estados: `Open`, `Resolved`, `Discarded` y `Superseded` (lo cierra el sistema cuando cambió la causa, H8b);
+  - por ahora referencia protocolo y PDF; los resultados y las muestras se suman en H8b;
+  - `sugerencias` (`proposal`) llega en H8b.
+- **Permisos de estas tablas:** `lab_app` lee, inserta y modifica, pero no borra; `lab_purge` lee y borra.
 
 El catálogo y el mapeo los carga la migración `AddTestCatalog` desde `Seed/bs200e-catalog.json` ([09](09-mapeo-codigos-bs200e.md) §4). Por ahora `lab_app` solo puede leerlos; editarlos desde la web, con auditoría, llega en H10. `lab_purge` no los toca, porque son configuración.
 
