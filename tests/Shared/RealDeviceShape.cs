@@ -1,4 +1,4 @@
-namespace LabMiddleware.Instruments.Bs200e.Tests.TestData;
+namespace LabMiddleware.TestSupport;
 
 /// <summary>
 /// Forma de un mensaje de paciente del equipo real: qué segmentos trae y cuántos separadores

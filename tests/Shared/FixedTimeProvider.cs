@@ -1,4 +1,4 @@
-namespace LabMiddleware.Instruments.Bs200e.Tests.TestData;
+namespace LabMiddleware.TestSupport;
 
 /// <summary>
 /// Reloj de prueba: siempre devuelve la hora que se le fijó. La zona es UTC, así que la "hora local"

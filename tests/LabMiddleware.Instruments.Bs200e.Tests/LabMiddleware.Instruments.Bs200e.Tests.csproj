@@ -12,7 +12,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Ayudas compartidas entre proyectos de prueba: rutas de datos, lector de marco, receptor de prueba. -->
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="NUnit.Framework" />
+    <Using Include="LabMiddleware.TestSupport" />
   </ItemGroup>
 
 </Project>

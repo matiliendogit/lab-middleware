@@ -1,4 +1,4 @@
-namespace LabMiddleware.Instruments.Bs200e.Tests.TestData;
+namespace LabMiddleware.TestSupport;
 
 /// <summary>
 /// Ubica las carpetas de datos de prueba a partir de la raíz del repositorio.
