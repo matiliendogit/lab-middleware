@@ -32,4 +32,10 @@ public sealed class TestMapping
 
     /// <summary>Si la variante está en uso (D22).</summary>
     public bool IsActive { get; set; }
+
+    /// <summary>
+    /// Con cuántos decimales se muestra (R25). Null mientras el laboratorio no lo confirme (P-D4): el valor va como lo
+    /// mandó el equipo, sin ceros de más (decisión de MATI, 03/12). Se edita desde la configuración (H10).
+    /// </summary>
+    public int? Decimals { get; set; }
 }

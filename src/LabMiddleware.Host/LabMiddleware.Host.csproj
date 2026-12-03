@@ -1,9 +1,13 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <!-- La cadena de conexión de desarrollo va en user secrets, nunca en el repositorio (CLAUDE.md, Entorno). -->
   <PropertyGroup>
     <UserSecretsId>6a98d55e-123a-4c24-919f-5a0d390b84be</UserSecretsId>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
 
   <!-- El Host es el único proyecto que conoce a todos: arma la aplicación (docs/11 §2). -->
   <ItemGroup>

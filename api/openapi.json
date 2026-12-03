@@ -1,0 +1,2127 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "LabMiddleware.Host | v1",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost/"
+    }
+  ],
+  "paths": {
+    "/api/status": {
+      "get": {
+        "tags": [
+          "StatusEndpoints"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/protocols": {
+      "get": {
+        "tags": [
+          "ProtocolEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "schema": {
+              "default": "All",
+              "$ref": "#/components/schemas/ProtocolFilter"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProtocolSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ProtocolEndpoints"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProtocolRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/protocols/{number}": {
+      "get": {
+        "tags": [
+          "ProtocolEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProtocolDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/protocols/{id}": {
+      "put": {
+        "tags": [
+          "ProtocolEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditProtocolRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/factor": {
+      "post": {
+        "tags": [
+          "ResultEndpoints"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FactorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/{id}/correction": {
+      "post": {
+        "tags": [
+          "ResultEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/{id}/doubtful": {
+      "post": {
+        "tags": [
+          "ResultEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoubtfulRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/{id}/restore": {
+      "post": {
+        "tags": [
+          "ResultEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/{id}/assign": {
+      "post": {
+        "tags": [
+          "ResultEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/{id}/unassign": {
+      "post": {
+        "tags": [
+          "ResultEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnassignRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/{id}/history": {
+      "get": {
+        "tags": [
+          "ResultEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryEntryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/determinations/{id}/choose": {
+      "post": {
+        "tags": [
+          "ResultEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cases": {
+      "get": {
+        "tags": [
+          "CaseEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "tab",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ReviewTab"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CaseDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/waiting-results": {
+      "get": {
+        "tags": [
+          "CaseEndpoints"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResultDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cases/{id}/confirm-dilution": {
+      "post": {
+        "tags": [
+          "CaseEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmDilutionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cases/{id}/accept": {
+      "post": {
+        "tags": [
+          "CaseEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cases/{id}/discard": {
+      "post": {
+        "tags": [
+          "CaseEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/samples": {
+      "get": {
+        "tags": [
+          "SampleEndpoints"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SampleDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/samples/{id}/assign": {
+      "post": {
+        "tags": [
+          "SampleEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignSampleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignSampleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/controls": {
+      "get": {
+        "tags": [
+          "SampleEndpoints"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ControlDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/config": {
+      "get": {
+        "tags": [
+          "ConfigEndpoints"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/config/mapping/{testCode}": {
+      "put": {
+        "tags": [
+          "ConfigEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "testCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AcceptRequest": {
+        "required": [
+          "expectedVersion",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ActionResponse": {
+        "required": [
+          "warnings"
+        ],
+        "type": "object",
+        "properties": {
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AssignRequest": {
+        "required": [
+          "expectedAssignmentId",
+          "protocolNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedAssignmentId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "protocolNumber": {
+            "type": "string"
+          }
+        }
+      },
+      "AssignSampleRequest": {
+        "required": [
+          "protocolNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "protocolNumber": {
+            "type": "string"
+          }
+        }
+      },
+      "AssignSampleResponse": {
+        "required": [
+          "warnings",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SampleAssignmentLine"
+            }
+          }
+        }
+      },
+      "AutomaticDilution": {
+        "enum": [
+          "Unknown",
+          "Yes",
+          "No"
+        ]
+      },
+      "CaseDto": {
+        "required": [
+          "id",
+          "version",
+          "type",
+          "tab",
+          "reason",
+          "createdAt",
+          "protocolNumber",
+          "determinationId",
+          "sampleId",
+          "pdfDocumentId",
+          "proposal",
+          "results"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ReviewCaseType"
+          },
+          "tab": {
+            "$ref": "#/components/schemas/ReviewTab"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "protocolNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "determinationId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "sampleId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "pdfDocumentId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "proposal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CaseProposal"
+              }
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultDto"
+            }
+          }
+        }
+      },
+      "CaseProposal": {
+        "required": [
+          "protocolNumbers"
+        ],
+        "type": "object",
+        "properties": {
+          "protocolNumbers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "preselectedProtocolNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "similarTestCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "resultIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "preselectedResultId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "suggestions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ProtocolSuggestion"
+            }
+          }
+        }
+      },
+      "ChooseRequest": {
+        "required": [
+          "expectedVersion",
+          "resultId",
+          "factor",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "resultId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "factor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ConfigDto": {
+        "required": [
+          "mappings",
+          "practices",
+          "deviceListenAddress",
+          "deviceListenPort",
+          "deviceAllowedAddresses",
+          "pdfFolder",
+          "pdfPollIntervalSeconds",
+          "awaitingProtocolTimeoutMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "mappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MappingDto"
+            }
+          },
+          "practices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PracticeDto"
+            }
+          },
+          "deviceListenAddress": {
+            "type": "string"
+          },
+          "deviceListenPort": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "deviceAllowedAddresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pdfFolder": {
+            "type": "string"
+          },
+          "pdfPollIntervalSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "awaitingProtocolTimeoutMinutes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ConfirmDilutionRequest": {
+        "required": [
+          "expectedVersion",
+          "factor",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "factor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ControlDto": {
+        "required": [
+          "id",
+          "testCode",
+          "testName",
+          "controlName",
+          "lot",
+          "expiration",
+          "level",
+          "mean",
+          "standardDeviation",
+          "result",
+          "unit",
+          "controlTime",
+          "receivedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "testCode": {
+            "type": "string"
+          },
+          "testName": {
+            "type": "string"
+          },
+          "controlName": {
+            "type": "string"
+          },
+          "lot": {
+            "type": "string"
+          },
+          "expiration": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "mean": {
+            "type": "string"
+          },
+          "standardDeviation": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "controlTime": {
+            "type": "string"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CorrectionRequest": {
+        "required": [
+          "expectedVersion",
+          "value",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "value": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CreateProtocolRequest": {
+        "required": [
+          "number",
+          "date",
+          "patient",
+          "practices"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "patient": {
+            "$ref": "#/components/schemas/OrderPatient"
+          },
+          "practices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PracticeRequest"
+            }
+          }
+        }
+      },
+      "DeterminationDto": {
+        "required": [
+          "id",
+          "version",
+          "practiceCode",
+          "practiceName",
+          "panelItem",
+          "state",
+          "results",
+          "openCases"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "practiceCode": {
+            "type": "string"
+          },
+          "practiceName": {
+            "type": "string"
+          },
+          "panelItem": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/DeterminationState"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultDto"
+            }
+          },
+          "openCases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenCaseDto"
+            }
+          }
+        }
+      },
+      "DeterminationState": {
+        "enum": [
+          "Pending",
+          "Received",
+          "InReview",
+          "NotDoneByThisDevice",
+          "UnknownPractice"
+        ]
+      },
+      "DiscardRequest": {
+        "required": [
+          "expectedVersion",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "DoubtfulRequest": {
+        "required": [
+          "expectedVersion",
+          "isDoubtful",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isDoubtful": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "EditProtocolRequest": {
+        "required": [
+          "expectedVersion",
+          "number",
+          "patient"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "number": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "patient": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrderPatient"
+              }
+            ]
+          }
+        }
+      },
+      "EditReason": {
+        "enum": [
+          "ManualDilution",
+          "Correction",
+          "Doubtful",
+          "DoubtfulRemoved",
+          "RestoredOriginal"
+        ]
+      },
+      "FactorRequest": {
+        "required": [
+          "results",
+          "factor",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValueEdit"
+            }
+          },
+          "factor": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "HistoryEntryDto": {
+        "required": [
+          "number",
+          "reason",
+          "value",
+          "dilutionFactor",
+          "typedValue",
+          "isDoubtful",
+          "note",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/EditReason"
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dilutionFactor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "typedValue": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isDoubtful": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MappingDto": {
+        "required": [
+          "testCode",
+          "testName",
+          "variant",
+          "kind",
+          "practiceCode",
+          "panelItem",
+          "isVerified",
+          "isActive",
+          "decimals"
+        ],
+        "type": "object",
+        "properties": {
+          "testCode": {
+            "type": "string"
+          },
+          "testName": {
+            "type": "string"
+          },
+          "variant": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TestKind"
+          },
+          "practiceCode": {
+            "type": "string"
+          },
+          "panelItem": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isVerified": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "decimals": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "MappingUpdateRequest": {
+        "required": [
+          "isActive",
+          "decimals"
+        ],
+        "type": "object",
+        "properties": {
+          "isActive": {
+            "type": "boolean"
+          },
+          "decimals": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "OpenCaseDto": {
+        "required": [
+          "id",
+          "version",
+          "type",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "type": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "OrderPatient": {
+        "required": [
+          "name",
+          "ageText",
+          "physician",
+          "healthInsurance"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "ageText": {
+            "type": "string"
+          },
+          "physician": {
+            "type": "string"
+          },
+          "healthInsurance": {
+            "type": "string"
+          }
+        }
+      },
+      "PracticeDto": {
+        "required": [
+          "code",
+          "name",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          }
+        }
+      },
+      "PracticeRequest": {
+        "required": [
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "ProtocolDetailDto": {
+        "required": [
+          "id",
+          "version",
+          "number",
+          "originalNumber",
+          "origin",
+          "date",
+          "timeText",
+          "patient",
+          "freeTextLines",
+          "determinations"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "number": {
+            "type": "string"
+          },
+          "originalNumber": {
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/ProtocolOrigin"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "timeText": {
+            "type": "string"
+          },
+          "patient": {
+            "$ref": "#/components/schemas/OrderPatient"
+          },
+          "freeTextLines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "determinations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeterminationDto"
+            }
+          }
+        }
+      },
+      "ProtocolFilter": {
+        "enum": [
+          "All",
+          "Pending",
+          "Complete",
+          "InReview"
+        ]
+      },
+      "ProtocolOrigin": {
+        "enum": [
+          "Pdf",
+          "Manual"
+        ]
+      },
+      "ProtocolStatus": {
+        "enum": [
+          "Partial",
+          "InReview",
+          "Complete"
+        ]
+      },
+      "ProtocolSuggestion": {
+        "required": [
+          "number",
+          "reasons"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ProtocolSummaryDto": {
+        "required": [
+          "id",
+          "number",
+          "originalNumber",
+          "patientName",
+          "date",
+          "origin",
+          "isUrgent",
+          "received",
+          "requested",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "number": {
+            "type": "string"
+          },
+          "originalNumber": {
+            "type": "string"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/ProtocolOrigin"
+          },
+          "isUrgent": {
+            "type": "boolean"
+          },
+          "received": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "requested": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProtocolStatus"
+          }
+        }
+      },
+      "RestoreRequest": {
+        "required": [
+          "expectedVersion",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ResultDto": {
+        "required": [
+          "id",
+          "testCode",
+          "testName",
+          "variant",
+          "unit",
+          "value",
+          "originalValue",
+          "transmittedValue",
+          "hasMark",
+          "isDoubtful",
+          "dilutionFactor",
+          "valueVersion",
+          "identification",
+          "sampleNumber",
+          "sampleTime",
+          "sampleType",
+          "isUrgent",
+          "receivedAt",
+          "dilutionText",
+          "proposedDilutionFactor",
+          "automaticDilution",
+          "assignmentId",
+          "assignedProtocolNumber",
+          "isChosen"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "testCode": {
+            "type": "string"
+          },
+          "testName": {
+            "type": "string"
+          },
+          "variant": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "originalValue": {
+            "type": "string"
+          },
+          "transmittedValue": {
+            "type": "string"
+          },
+          "hasMark": {
+            "type": "boolean"
+          },
+          "isDoubtful": {
+            "type": "boolean"
+          },
+          "dilutionFactor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "valueVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "identification": {
+            "type": "string"
+          },
+          "sampleNumber": {
+            "type": "string"
+          },
+          "sampleTime": {
+            "type": "string"
+          },
+          "sampleType": {
+            "type": "string"
+          },
+          "isUrgent": {
+            "type": "boolean"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dilutionText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "proposedDilutionFactor": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "automaticDilution": {
+            "$ref": "#/components/schemas/AutomaticDilution"
+          },
+          "assignmentId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "assignedProtocolNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isChosen": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReviewCaseType": {
+        "enum": [
+          "PdfRejected",
+          "ProtocolReprintedWithChanges",
+          "UnknownPractice",
+          "UninterpretableMessage",
+          "IdentificationToReview",
+          "InconsistentGroup",
+          "ResultWithParseIssues",
+          "RetransmissionProbable",
+          "UnknownTestCode",
+          "InactiveVariant",
+          "SeveralProtocols",
+          "ProtocolNotFound",
+          "TestNotRequested",
+          "SurnameMismatch",
+          "Duplicate",
+          "DilutionToConfirm",
+          "LdlCriteriaNotMet",
+          "CorrectedCalciumNotApplicable",
+          "CalculatedCriteriaUnverifiable",
+          "OperandModified",
+          "UnassignedByOperator"
+        ]
+      },
+      "ReviewTab": {
+        "enum": [
+          "Unassigned",
+          "Review"
+        ]
+      },
+      "SampleAssignmentLine": {
+        "required": [
+          "resultId",
+          "testCode",
+          "result",
+          "detail"
+        ],
+        "type": "object",
+        "properties": {
+          "resultId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "testCode": {
+            "type": "string"
+          },
+          "result": {
+            "$ref": "#/components/schemas/SampleAssignmentResult"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SampleAssignmentResult": {
+        "enum": [
+          "Assigned",
+          "NotAssigned",
+          "AlreadyAssigned"
+        ]
+      },
+      "SampleDto": {
+        "required": [
+          "id",
+          "sampleNumber",
+          "sampleTime",
+          "identification",
+          "createdAt",
+          "results"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sampleNumber": {
+            "type": "string"
+          },
+          "sampleTime": {
+            "type": "string"
+          },
+          "identification": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultDto"
+            }
+          }
+        }
+      },
+      "StatusDto": {
+        "required": [
+          "deviceConnectedSince",
+          "deviceDisconnectedSince",
+          "lastMessageAt",
+          "pdfFolderAvailable",
+          "pdfFolderPolledAt",
+          "unassignedCount",
+          "reviewCount",
+          "waitingCount"
+        ],
+        "type": "object",
+        "properties": {
+          "deviceConnectedSince": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "deviceDisconnectedSince": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastMessageAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "pdfFolderAvailable": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "pdfFolderPolledAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "unassignedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reviewCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "waitingCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "TestKind": {
+        "enum": [
+          "Measured",
+          "CalculatedByDevice",
+          "TypedInDevice",
+          "Unknown"
+        ]
+      },
+      "UnassignRequest": {
+        "required": [
+          "expectedAssignmentId",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedAssignmentId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ValueEdit": {
+        "required": [
+          "resultId",
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "resultId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "StatusEndpoints"
+    },
+    {
+      "name": "ProtocolEndpoints"
+    },
+    {
+      "name": "ResultEndpoints"
+    },
+    {
+      "name": "CaseEndpoints"
+    },
+    {
+      "name": "SampleEndpoints"
+    },
+    {
+      "name": "ConfigEndpoints"
+    }
+  ]
+}

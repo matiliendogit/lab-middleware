@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
 using LabMiddleware.Application.Cross;
 using LabMiddleware.Domain.Cross;
 using LabMiddleware.Persistence.Entities;
@@ -12,8 +11,6 @@ internal static class ReviewCaseWriter
 {
     public const string BySystem = "System";
     public const string ByOperator = "Operator";
-
-    private static readonly JsonSerializerOptions ProposalJsonOptions = new(JsonSerializerDefaults.Web);
 
     /// <summary>Agrega el caso al contexto, salvo que ya haya uno abierto con la misma clave.</summary>
     public static async Task AddIfNotOpenAsync(LabDbContext db, NewReviewCase reviewCase, DateTimeOffset now, CancellationToken cancellationToken)
@@ -36,7 +33,7 @@ internal static class ReviewCaseWriter
             DeviceSampleId = reviewCase.DeviceSampleId,
             RawMessageId = reviewCase.RawMessageId,
             ProtocolDeterminationId = reviewCase.DeterminationId,
-            ProposalJson = ProposalJsonOf(reviewCase.Proposal),
+            ProposalJson = CaseProposalJson.Write(reviewCase.Proposal),
             Status = ReviewCaseStatus.Open,
             OpenedBy = BySystem,
             CreatedAt = now,
@@ -74,7 +71,7 @@ internal static class ReviewCaseWriter
         }
 
         open.Reason = reviewCase.Reason;
-        open.ProposalJson = ProposalJsonOf(reviewCase.Proposal);
+        open.ProposalJson = CaseProposalJson.Write(reviewCase.Proposal);
     }
 
     /// <summary>Tipo y referencias en un texto, por ejemplo "Duplicate:protocol=-:pdf=-:result=-:sample=-:message=-:determination=8".</summary>
@@ -87,16 +84,6 @@ internal static class ReviewCaseWriter
             + $":sample={IdText(reviewCase.DeviceSampleId)}"
             + $":message={IdText(reviewCase.RawMessageId)}"
             + $":determination={IdText(reviewCase.DeterminationId)}";
-    }
-
-    public static string? ProposalJsonOf(CaseProposal? proposal)
-    {
-        return proposal is null ? null : JsonSerializer.Serialize(proposal, ProposalJsonOptions);
-    }
-
-    public static CaseProposal? ProposalOf(string? proposalJson)
-    {
-        return proposalJson is null ? null : JsonSerializer.Deserialize<CaseProposal>(proposalJson, ProposalJsonOptions);
     }
 
     private static string IdText(long? id)

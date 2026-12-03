@@ -1,4 +1,3 @@
-using System.Text.Json;
 using LabMiddleware.Application.Editing;
 using LabMiddleware.Application.Orders;
 using LabMiddleware.Domain.Catalog;
@@ -17,8 +16,6 @@ namespace LabMiddleware.Persistence;
 /// </summary>
 public sealed class EditStore(IDbContextFactory<LabDbContext> contextFactory, TimeProvider timeProvider) : IEditStore
 {
-    private static readonly JsonSerializerOptions AuditJsonOptions = new(JsonSerializerDefaults.Web);
-
     public async Task<IReadOnlyList<EditableResult>> GetResultsAsync(IReadOnlyList<long> resultIds, CancellationToken cancellationToken)
     {
         await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -463,7 +460,7 @@ public sealed class EditStore(IDbContextFactory<LabDbContext> contextFactory, Ti
 
         // El original de un protocolo manual queda en este evento.
         var created = new { newProtocol.Number, newProtocol.Date, newProtocol.Patient, Determinations = newProtocol.Determinations.Count };
-        db.AuditEvents.Add(NewAuditEvent(new AuditEntry("CreateManualProtocol", "Protocol", protocol.Id, null, created), who, now));
+        db.AuditEvents.Add(AuditEvents.Create(new AuditEntry("CreateManualProtocol", "Protocol", protocol.Id, null, created), who, now));
     }
 
     /// <summary>
@@ -524,29 +521,8 @@ public sealed class EditStore(IDbContextFactory<LabDbContext> contextFactory, Ti
     {
         foreach (AuditEntry entry in entries)
         {
-            db.AuditEvents.Add(NewAuditEvent(entry, who, now));
+            db.AuditEvents.Add(AuditEvents.Create(entry, who, now));
         }
-    }
-
-    private static AuditEvent NewAuditEvent(AuditEntry entry, OperatorContext who, DateTimeOffset now)
-    {
-        return new AuditEvent
-        {
-            OccurredAt = now,
-            Action = entry.Action,
-            EntityType = entry.EntityType,
-            EntityId = entry.EntityId,
-            BeforeJson = ToJson(entry.Before),
-            AfterJson = ToJson(entry.After),
-            Origin = ReviewCaseWriter.ByOperator,
-            Operator = who.Operator,
-            Workstation = who.Workstation,
-        };
-    }
-
-    private static string? ToJson(object? value)
-    {
-        return value is null ? null : JsonSerializer.Serialize(value, value.GetType(), AuditJsonOptions);
     }
 
     private static bool IsUniqueViolation(DbUpdateException exception)
@@ -567,6 +543,6 @@ public sealed class EditStore(IDbContextFactory<LabDbContext> contextFactory, Ti
             reviewCase.Status == ReviewCaseStatus.Open,
             reviewCase.Version,
             reviewCase.ProtocolDeterminationId,
-            ReviewCaseWriter.ProposalOf(reviewCase.ProposalJson));
+            CaseProposalJson.Read(reviewCase.ProposalJson));
     }
 }

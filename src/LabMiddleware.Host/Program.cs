@@ -1,6 +1,9 @@
+using System.Text.Json.Serialization;
 using LabMiddleware.Application.Cross;
+using LabMiddleware.Application.Editing;
 using LabMiddleware.Application.Ingestion;
 using LabMiddleware.Application.Orders;
+using LabMiddleware.Host.Api;
 using LabMiddleware.Host.Receiving;
 using LabMiddleware.Instruments.Bs200e.Ingestion;
 using LabMiddleware.Instruments.Bs200e.Receiving;
@@ -51,6 +54,32 @@ builder.Services.AddSingleton<ICrossStore, CrossStore>();
 builder.Services.AddSingleton<CrossWorker>();
 builder.Services.AddHostedService<CrossService>();
 
+// Acciones del operador (H9) y configuración del mapeo (H10a).
+builder.Services.AddSingleton<IEditStore, EditStore>();
+builder.Services.AddSingleton<ResultValueEditor>();
+builder.Services.AddSingleton<ReviewActions>();
+builder.Services.AddSingleton<AssignmentActions>();
+builder.Services.AddSingleton<ProtocolActions>();
+builder.Services.AddSingleton<MappingStore>();
+
+// API (H10a): errores como ProblemDetails, enums por nombre y contrato OpenAPI en /openapi/v1.json.
+builder.Services.AddProblemDetails();
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+
+    // Los números van como números: así el contrato no dice "número o texto" y el front los tipa bien (K29).
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+});
+builder.Services.AddOpenApi(options => options.AddSchemaTransformer(OpenApiEnums.ListNamesAsync));
+
 var app = builder.Build();
 
+app.MapOpenApi();
+app.MapLabApi();
+
 app.Run();
+
+/// <summary>Visible para las pruebas de la API (WebApplicationFactory).</summary>
+public partial class Program;
+
