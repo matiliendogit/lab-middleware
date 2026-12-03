@@ -12,9 +12,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Ayudas compartidas: receptor de prueba, lector de ACK, rutas de datos y base de prueba. -->
+    <!-- Ayudas compartidas: receptor de prueba, lector de ACK, rutas de datos, base de prueba y PDF mock. -->
     <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
     <Compile Include="..\Shared\Database\*.cs" Link="Shared\Database\%(Filename)%(Extension)" />
+    <Compile Include="..\Shared\Pdf\*.cs" Link="Shared\Pdf\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

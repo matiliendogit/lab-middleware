@@ -1,0 +1,25 @@
+using System.Text.Json;
+using LabMiddleware.Application.Orders;
+
+namespace LabMiddleware.Persistence;
+
+/// <summary>Cómo se guarda un <see cref="ProtocolOrder"/> en la columna <c>pdf_document.order_json</c>.</summary>
+public static class ProtocolOrderJson
+{
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    {
+        RespectRequiredConstructorParameters = true,
+        RespectNullableAnnotations = true,
+    };
+
+    public static string Serialize(ProtocolOrder order)
+    {
+        return JsonSerializer.Serialize(order, Options);
+    }
+
+    public static ProtocolOrder Deserialize(string json)
+    {
+        return JsonSerializer.Deserialize<ProtocolOrder>(json, Options)
+            ?? throw new InvalidOperationException("El pedido guardado está vacío.");
+    }
+}

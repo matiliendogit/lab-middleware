@@ -1,4 +1,4 @@
-namespace LabMiddleware.Orders.Pdf.Tests.TestData;
+namespace LabMiddleware.TestSupport;
 
 /// <summary>
 /// Los dos protocolos de ejemplo del laboratorio (doc 05; datos ficticios), copiados campo por campo de

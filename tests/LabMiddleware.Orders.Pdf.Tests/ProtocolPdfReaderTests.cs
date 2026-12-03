@@ -1,7 +1,6 @@
 using System.Text.Json;
 using LabMiddleware.Application.Orders;
 using LabMiddleware.Orders.Pdf.Reading;
-using LabMiddleware.Orders.Pdf.Tests.TestData;
 
 namespace LabMiddleware.Orders.Pdf.Tests;
 

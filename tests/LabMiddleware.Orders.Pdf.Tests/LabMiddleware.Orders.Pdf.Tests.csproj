@@ -14,6 +14,8 @@
   <ItemGroup>
     <!-- Rutas de datos: los PDF de ejemplo están en datos-locales/pdf (fuera de git). -->
     <Compile Include="..\Shared\TestPaths.cs" Link="Shared\TestPaths.cs" />
+    <!-- PDF mock con la forma de los del LIS; también los usa LabMiddleware.Scenarios.Tests. -->
+    <Compile Include="..\Shared\Pdf\*.cs" Link="Shared\Pdf\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,6 +1,6 @@
 using LabMiddleware.Application.Orders;
 
-namespace LabMiddleware.Orders.Pdf.Tests.TestData;
+namespace LabMiddleware.TestSupport;
 
 /// <summary>Un renglón de subítems de un panel, en una o dos columnas ("GOT:" y "BIL T:").</summary>
 public sealed record MockItemLine(string Left, string? Right = null);

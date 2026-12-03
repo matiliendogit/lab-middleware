@@ -190,7 +190,16 @@ Se divide en dos partes (03/12), cada una con su rama y su merge.
 - **H7a. Lector:** lectura por rótulos, validación estricta y rechazo con motivo, sin carpeta ni base (`Orders.Pdf/Reading`; doc 05 §4).
   - **Resultado (03/12):** 29 pruebas en verde con PDF mock y los 2 de ejemplo (`DatosLocales`).
   - Dos nombres del catálogo se corrigieron con lo impreso: 1070 y 168.
-- **H7b. Sondeo y guardado:** carpeta, estabilidad, copia local, hash, tabla `pdf_document` y servicio en el Host.
+- **H7b. Sondeo y guardado:** carpeta, estabilidad, copia local, hash, tabla `pdf_document` y servicio en el Host (doc 05 §3).
+  - **Resultado (03/12):**
+    - 457 pruebas en verde en dos corridas. Son nuevas:
+      - 10 del sondeo, con carpetas temporales: nuevo, renombrado, a medio copiar, abierto para escritura, viejo, dos impresiones, roto, sin carpeta y base caída;
+      - 6 de persistencia y de permisos;
+      - 1 escenario con base real: una copia renombrada y un reinicio siguen dando 2 documentos.
+    - **De punta a punta con el Host:**
+      - los 2 PDF de ejemplo quedaron aceptados (167541 y 167662) con sus copias;
+      - una copia renombrada no agregó nada;
+      - un archivo que no es PDF quedó rechazado (`Unreadable`).
 - **Decisiones de MATI (03/12):**
   - copia en una carpeta local;
   - se guardan paciente, edad, médico y obra social, nunca el DNI ni el saldo;

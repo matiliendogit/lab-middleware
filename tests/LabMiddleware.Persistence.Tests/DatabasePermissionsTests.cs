@@ -29,6 +29,8 @@ public class DatabasePermissionsTests
     [TestCase("UPDATE device_connection SET remote_address = '10.0.0.1'")]
     [TestCase("DELETE FROM device_connection")]
     [TestCase("UPDATE device SET active = false")]
+    [TestCase("UPDATE pdf_document SET status = 'Rejected'")]
+    [TestCase("DELETE FROM pdf_document")]
     public void AppRole_CannotChangeWhatWasReceived(string sql)
     {
         PostgresException? exception = Assert.ThrowsAsync<PostgresException>(

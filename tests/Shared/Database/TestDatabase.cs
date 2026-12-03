@@ -50,12 +50,12 @@ internal static class TestDatabase
         await migrator.MigrateAsync();
     }
 
-    /// <summary>Vacía las tablas con datos recibidos (no <c>device</c>, que es configuración de la migración).</summary>
+    /// <summary>Vacía las tablas con datos recibidos (no <c>device</c> ni el catálogo, que son configuración de las migraciones).</summary>
     public static async Task EmptyTablesAsync(TestConnections connections)
     {
         await using var db = new LabDbContext(LabDbContextOptions.Create(connections.Owner));
         await db.Database.ExecuteSqlRawAsync(
-            "TRUNCATE received_result, received_quality_control, raw_message, device_connection RESTART IDENTITY;");
+            "TRUNCATE received_result, received_quality_control, raw_message, device_connection, pdf_document RESTART IDENTITY;");
     }
 
     /// <summary>Un contexto conectado con el rol indicado, para leer lo guardado.</summary>

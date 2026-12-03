@@ -127,7 +127,19 @@ flowchart TD
 | No mover ni borrar archivos de la carpeta | La carpeta es del LIS. El middleware solo lee. | [Propuesta], verificar |
 | Si la carpeta no está disponible, alerta en el estado del sistema | La recepción del equipo sigue igual. | [Propuesta] |
 | Cuenta de Windows de solo lectura sobre la carpeta | Mínimo privilegio. | [Propuesta] |
-| Procesar solo archivos modificados dentro de la ventana de retención | Evita releer el histórico de la carpeta al arrancar. | [Propuesta] |
+| Procesar solo archivos modificados dentro de la ventana de retención | Evita releer el histórico de la carpeta al arrancar. | [Propuesta]; **decisión de MATI (03/12): 48 h**, configurable |
+
+**Implementado en H7b (03/12):** `PdfFolderPoller` (`LabMiddleware.Orders.Pdf/Ingestion`), corriendo como servicio en el Host. Se configura en la sección `PdfFolder` de appsettings: carpeta compartida, carpeta de copias, intervalo (10 s), antigüedad máxima (48 h) y largo del número.
+
+En cada vuelta, por cada `*.pdf` de la carpeta:
+1. **Ventana:** se saltea si su fecha de modificación tiene más de 48 h. Ojo: copiar un archivo con el Explorador conserva su fecha original.
+2. **Ya procesado:** se saltea si se procesó con el mismo tamaño y la misma fecha.
+3. **Estable:** se procesa cuando el tamaño y la fecha no cambiaron desde la vuelta anterior y se puede abrir sin que otro lo esté escribiendo.
+4. **Hash:** se lee una vez y se calcula el SHA-256. Si la base ya lo tiene, no se hace nada más.
+5. **Copia:** se guarda en `{CopyFolder}/AAAA-MM-DD/{hash}.pdf`. **Decisión de MATI (03/12): la copia va a una carpeta local** (`C:\LabMiddleware\pdf-copias` en LABO-05), no a la base.
+6. **Lectura:** se interpreta esa misma copia (§4) y se guarda en `pdf_document`, aceptado o rechazado.
+
+Si la carpeta no está disponible o la base no responde, se registra una vez y se reintenta en la vuelta siguiente; nada se marca como procesado sin estar guardado. En el registro técnico no va el nombre del archivo, porque suele traer el apellido: va el número de protocolo y la copia.
 
 ## 4. Extracción: anclas de rótulo, no coordenadas fijas
 
