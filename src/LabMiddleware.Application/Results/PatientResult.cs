@@ -1,8 +1,9 @@
-namespace LabMiddleware.Instruments.Bs200e.Parsing;
+namespace LabMiddleware.Application.Results;
 
 /// <summary>
-/// Un resultado de paciente: los datos de la muestra (PID y OBR) más un OBX.
-/// Los nombres siguen las columnas de <c>resultado_recibido</c> (doc 03); el campo HL7 va en cada comentario.
+/// Un resultado de paciente: los datos de la muestra (PID y OBR) más un OBX. Es el resultado normalizado
+/// del doc 02 §3.1: lo produce el adaptador y lo guarda la persistencia, sin que una conozca a la otra.
+/// Los nombres siguen las columnas de <c>received_result</c> (doc 03); el campo HL7 del BS-200E va en cada comentario.
 /// Todo se guarda como texto, tal como llegó; solo el valor y la hora de la muestra se convierten además.
 /// </summary>
 public sealed record PatientResult
@@ -60,6 +61,9 @@ public sealed record PatientResult
 
     /// <summary>OBX-14: hora del resultado, como texto (igual a OBR-7 en lo observado).</summary>
     public required string ResultTimeText { get; init; }
+
+    /// <summary>Si el equipo diluyó por su cuenta. Hoy siempre "no se sabe" (P-D2, D33).</summary>
+    public required AutomaticDilution AutomaticDilution { get; init; }
 
     /// <summary>Lo que no se entendió. Vacío si todo estuvo bien; si no, el resultado va a revisión.</summary>
     public required IReadOnlyList<ParseIssue> Issues { get; init; }

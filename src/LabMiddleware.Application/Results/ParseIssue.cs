@@ -1,4 +1,4 @@
-namespace LabMiddleware.Instruments.Bs200e.Parsing;
+namespace LabMiddleware.Application.Results;
 
 /// <summary>
 /// Algo de un resultado que no se entendió del todo. El resultado se guarda igual y va a revisión.

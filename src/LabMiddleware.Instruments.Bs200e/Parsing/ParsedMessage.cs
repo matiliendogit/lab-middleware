@@ -1,3 +1,4 @@
+using LabMiddleware.Application.Results;
 using LabMiddleware.Instruments.Bs200e.Acknowledgement;
 
 namespace LabMiddleware.Instruments.Bs200e.Parsing;

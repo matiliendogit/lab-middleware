@@ -1,3 +1,5 @@
+using LabMiddleware.Application.Results;
+
 namespace LabMiddleware.Instruments.Bs200e.Parsing;
 
 /// <summary>
@@ -67,6 +69,9 @@ internal static class PatientResultReader
             ResultStatus = obx.GetField(11),
             OriginalResultText = obx.GetField(13),
             ResultTimeText = obx.GetField(14),
+
+            // D33: todavía no se sabe qué manda el equipo cuando diluye solo (P-D2, se ve en H14).
+            AutomaticDilution = AutomaticDilution.Unknown,
             Issues = issues,
         };
     }
