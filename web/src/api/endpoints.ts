@@ -15,6 +15,9 @@ export type ResultDto = Schemas['ResultDto']
 export type ReviewCaseType = Schemas['ReviewCaseType']
 export type ReviewTab = Schemas['ReviewTab']
 export type StatusDto = Schemas['StatusDto']
+export type MappingDto = Schemas['MappingDto']
+export type OrderPatient = Schemas['OrderPatient']
+export type PracticeDto = Schemas['PracticeDto']
 
 export const api = {
   status: () => request<StatusDto>('GET', '/api/status'),
@@ -61,4 +64,18 @@ export const api = {
 
   assignSample: (sampleId: number, body: Schemas['AssignSampleRequest']) =>
     request<Schemas['AssignSampleResponse']>('POST', `/api/samples/${sampleId}/assign`, body),
+
+  samples: () => request<Schemas['SampleDto'][]>('GET', '/api/samples'),
+
+  controls: () => request<Schemas['ControlDto'][]>('GET', '/api/controls'),
+
+  config: () => request<Schemas['ConfigDto']>('GET', '/api/config'),
+
+  updateMapping: (testCode: string, body: Schemas['MappingUpdateRequest']) =>
+    request<ActionResponse>('PUT', `/api/config/mapping/${encodeURIComponent(testCode)}`, body),
+
+  createProtocol: (body: Schemas['CreateProtocolRequest']) => request<ActionResponse>('POST', '/api/protocols', body),
+
+  editProtocol: (protocolId: number, body: Schemas['EditProtocolRequest']) =>
+    request<ActionResponse>('PUT', `/api/protocols/${protocolId}`, body),
 }

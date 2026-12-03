@@ -1,4 +1,6 @@
+import AddIcon from '@mui/icons-material/Add'
 import Alert from '@mui/material/Alert'
+import Button from '@mui/material/Button'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
@@ -11,10 +13,12 @@ import Tabs from '@mui/material/Tabs'
 import Typography from '@mui/material/Typography'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { api, type ReviewTab } from '../api/endpoints'
 import { useApiAction } from '../api/useApiAction'
 import ActionFeedback from '../components/ActionFeedback'
 import CaseCard from '../components/CaseCard'
+import ProtocolFormDialog from '../components/ProtocolFormDialog'
 import { formatDateTime } from '../format'
 
 type TrayTab = ReviewTab | 'Waiting'
@@ -24,16 +28,27 @@ export default function TrayPage() {
   const [tab, setTab] = useState<TrayTab>('Unassigned')
   const { data: status } = useQuery({ queryKey: ['status'], queryFn: api.status })
   const action = useApiAction()
+  const [isCreating, setIsCreating] = useState(false)
+  const navigate = useNavigate()
 
   return (
     <Stack spacing={2}>
-      <Tabs value={tab} onChange={(_, value: TrayTab) => setTab(value)}>
-        <Tab value="Unassigned" label={`Sin asignar (${status?.unassignedCount ?? 0})`} />
-        <Tab value="Review" label={`Revisión (${status?.reviewCount ?? 0})`} />
-        <Tab value="Waiting" label={`Esperando protocolo (${status?.waitingCount ?? 0})`} />
-      </Tabs>
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+        <Tabs value={tab} onChange={(_, value: TrayTab) => setTab(value)}>
+          <Tab value="Unassigned" label={`Sin asignar (${status?.unassignedCount ?? 0})`} />
+          <Tab value="Review" label={`Revisión (${status?.reviewCount ?? 0})`} />
+          <Tab value="Waiting" label={`Esperando protocolo (${status?.waitingCount ?? 0})`} />
+        </Tabs>
+        {/* Doc 07 §2.3: si el PDF no existe, se crea el protocolo y después se asigna desde la bandeja. */}
+        <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setIsCreating(true)}>
+          Crear protocolo a mano
+        </Button>
+      </Stack>
       <ActionFeedback action={action} />
       {tab === 'Waiting' ? <WaitingList /> : <CaseList tab={tab} action={action} />}
+      {isCreating && (
+        <ProtocolFormDialog onSaved={(number) => navigate(`/protocolos/${number}`)} onClose={() => setIsCreating(false)} />
+      )}
     </Stack>
   )
 }
