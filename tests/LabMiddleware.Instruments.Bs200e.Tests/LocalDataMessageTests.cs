@@ -25,7 +25,7 @@ public class LocalDataMessageTests
     [TestCase("anexoA_mensaje4.bin", 295)]
     public void AnnexAMessage_HasExpectedSize(string fileName, int expectedSize)
     {
-        byte[] message = ReadLocalBs200eFile(fileName);
+        byte[] message = TestPaths.ReadLocalBs200eFile(fileName);
 
         Assert.That(message, Has.Length.EqualTo(expectedSize));
     }
@@ -33,7 +33,7 @@ public class LocalDataMessageTests
     [TestCaseSource(nameof(AnnexAMessageFiles))]
     public void AnnexAMessage_SegmentsHaveRealDeviceSeparatorCounts(string fileName)
     {
-        byte[] message = ReadLocalBs200eFile(fileName);
+        byte[] message = TestPaths.ReadLocalBs200eFile(fileName);
 
         foreach (string segment in FramedMessageReader.GetSegments(message))
         {
@@ -48,12 +48,12 @@ public class LocalDataMessageTests
     [Test]
     public void AnnexASession_IsTheFourMessagesConcatenated()
     {
-        byte[] session = ReadLocalBs200eFile("anexoA_sesion_completa.bin");
+        byte[] session = TestPaths.ReadLocalBs200eFile("anexoA_sesion_completa.bin");
 
         var expectedSession = new List<byte>();
         foreach (string fileName in AnnexAMessageFiles)
         {
-            expectedSession.AddRange(ReadLocalBs200eFile(fileName));
+            expectedSession.AddRange(TestPaths.ReadLocalBs200eFile(fileName));
         }
 
         Assert.That(session, Is.EqualTo(expectedSession));
@@ -71,7 +71,7 @@ public class LocalDataMessageTests
     [TestCase("control_20261105_reconstruido.bin")]
     public void LocalDataFile_HasNoLineFeed(string fileName)
     {
-        byte[] data = ReadLocalBs200eFile(fileName);
+        byte[] data = TestPaths.ReadLocalBs200eFile(fileName);
 
         Assert.That(data, Has.None.EqualTo(FramedMessageReader.LineFeed));
     }
@@ -83,18 +83,12 @@ public class LocalDataMessageTests
     [TestCase("anexoB_ack4.bin")]
     public void AnnexBAck_StartsWithVerticalTabAndEndsWithFileSeparatorCarriageReturn(string fileName)
     {
-        byte[] ack = ReadLocalBs200eFile(fileName);
+        byte[] ack = TestPaths.ReadLocalBs200eFile(fileName);
 
         byte firstByte = ack[0];
         byte[] lastTwoBytes = ack[^2..];
 
         Assert.That(firstByte, Is.EqualTo(FramedMessageReader.VerticalTab), "Inicio del marco");
         Assert.That(lastTwoBytes, Is.EqualTo(new[] { FramedMessageReader.FileSeparator, FramedMessageReader.CarriageReturn }), "Fin del marco");
-    }
-
-    private static byte[] ReadLocalBs200eFile(string fileName)
-    {
-        string path = TestPaths.GetLocalDataFile(Path.Combine("bs200e", fileName));
-        return File.ReadAllBytes(path);
     }
 }

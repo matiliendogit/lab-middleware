@@ -31,6 +31,19 @@ internal static class TestPaths
         return Path.Combine(LocalDataFolder, relativePath);
     }
 
+    /// <summary>Lee un mock de tests/mocks/bs200e.</summary>
+    public static byte[] ReadMock(string fileName)
+    {
+        return File.ReadAllBytes(Path.Combine(MocksFolder, fileName));
+    }
+
+    /// <summary>Lee un archivo de datos-locales/bs200e, o saltea la prueba si no está la carpeta.</summary>
+    public static byte[] ReadLocalBs200eFile(string fileName)
+    {
+        string path = GetLocalDataFile(Path.Combine("bs200e", fileName));
+        return File.ReadAllBytes(path);
+    }
+
     private static string FindRepositoryRoot()
     {
         // Las pruebas corren desde bin/Debug/net10.0: se sube carpeta por carpeta hasta encontrar la solución.

@@ -28,7 +28,7 @@ public class MockMessageTests
     [TestCase("06_apellido_no_coincide.bin", 1)]
     public void Mock_HasExpectedMessageCount(string fileName, int expectedMessageCount)
     {
-        byte[] data = ReadMock(fileName);
+        byte[] data = TestPaths.ReadMock(fileName);
 
         List<byte[]> messages = FramedMessageReader.SplitIntoMessages(data);
 
@@ -38,7 +38,7 @@ public class MockMessageTests
     [TestCaseSource(nameof(MockFiles))]
     public void Mock_HasNoBytesOutsideFrames(string fileName)
     {
-        byte[] data = ReadMock(fileName);
+        byte[] data = TestPaths.ReadMock(fileName);
 
         List<byte[]> messages = FramedMessageReader.SplitIntoMessages(data);
         int bytesInsideFrames = messages.Sum(message => message.Length);
@@ -49,7 +49,7 @@ public class MockMessageTests
     [TestCaseSource(nameof(MockFiles))]
     public void Mock_HasNoLineFeed(string fileName)
     {
-        byte[] data = ReadMock(fileName);
+        byte[] data = TestPaths.ReadMock(fileName);
 
         Assert.That(data, Has.None.EqualTo(FramedMessageReader.LineFeed));
     }
@@ -57,7 +57,7 @@ public class MockMessageTests
     [TestCaseSource(nameof(MockFiles))]
     public void Mock_EachMessageHasMshPidObrObx(string fileName)
     {
-        byte[] data = ReadMock(fileName);
+        byte[] data = TestPaths.ReadMock(fileName);
 
         List<byte[]> messages = FramedMessageReader.SplitIntoMessages(data);
 
@@ -73,7 +73,7 @@ public class MockMessageTests
     [TestCaseSource(nameof(MockFiles))]
     public void Mock_SegmentsHaveRealDeviceSeparatorCounts(string fileName)
     {
-        byte[] data = ReadMock(fileName);
+        byte[] data = TestPaths.ReadMock(fileName);
 
         List<byte[]> messages = FramedMessageReader.SplitIntoMessages(data);
 
@@ -88,10 +88,5 @@ public class MockMessageTests
                 Assert.That(actualCount, Is.EqualTo(expectedCount), $"Mensaje {index + 1}, segmento {segmentName}");
             }
         }
-    }
-
-    private static byte[] ReadMock(string fileName)
-    {
-        return File.ReadAllBytes(Path.Combine(TestPaths.MocksFolder, fileName));
     }
 }
