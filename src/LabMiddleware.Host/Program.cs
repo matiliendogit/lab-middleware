@@ -1,3 +1,4 @@
+using LabMiddleware.Application.Cross;
 using LabMiddleware.Application.Ingestion;
 using LabMiddleware.Application.Orders;
 using LabMiddleware.Host.Receiving;
@@ -42,6 +43,11 @@ builder.Services.AddSingleton(pdfFolderOptions);
 builder.Services.AddSingleton<IReceivedPdfStore, ReceivedPdfStore>();
 builder.Services.AddSingleton<PdfFolderPoller>();
 builder.Services.AddHostedService<PdfFolderService>();
+
+// Cruce (H8): de los PDF a protocolos virtuales y, desde H8b, de los resultados a sus determinaciones.
+builder.Services.AddSingleton<ICrossStore, CrossStore>();
+builder.Services.AddSingleton<CrossWorker>();
+builder.Services.AddHostedService<CrossService>();
 
 var app = builder.Build();
 

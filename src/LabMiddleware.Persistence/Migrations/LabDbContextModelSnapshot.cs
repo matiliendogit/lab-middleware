@@ -229,6 +229,126 @@ namespace LabMiddleware.Persistence.Migrations
                     b.ToTable("pdf_document", (string)null);
                 });
 
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.Protocol", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.PrimitiveCollection<string[]>("FreeTextLines")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("free_text_lines");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("number");
+
+                    b.Property<string>("PatientJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("patient_json");
+
+                    b.Property<string>("TimeText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("time_text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_protocol");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_protocol_number");
+
+                    b.ToTable("protocol", (string)null);
+                });
+
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.ProtocolDetermination", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("ItemOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("item_order");
+
+                    b.Property<string>("PanelItem")
+                        .HasColumnType("text")
+                        .HasColumnName("panel_item");
+
+                    b.Property<string>("PracticeCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("practice_code");
+
+                    b.Property<string>("PracticeName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("practice_name");
+
+                    b.Property<long>("ProtocolId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("protocol_id");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("state");
+
+                    b.HasKey("Id")
+                        .HasName("pk_protocol_determination");
+
+                    b.HasIndex("ProtocolId", "PracticeCode", "PanelItem")
+                        .HasDatabaseName("ix_protocol_determination_protocol_id_practice_code_panel_item");
+
+                    b.ToTable("protocol_determination", (string)null);
+                });
+
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.ProtocolDocument", b =>
+                {
+                    b.Property<long>("PdfDocumentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("pdf_document_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("ProtocolId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("protocol_id");
+
+                    b.Property<string>("Relation")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("relation");
+
+                    b.HasKey("PdfDocumentId")
+                        .HasName("pk_protocol_document");
+
+                    b.HasIndex("ProtocolId")
+                        .HasDatabaseName("ix_protocol_document_protocol_id");
+
+                    b.ToTable("protocol_document", (string)null);
+                });
+
             modelBuilder.Entity("LabMiddleware.Persistence.Entities.RawMessage", b =>
                 {
                     b.Property<long>("Id")
@@ -566,6 +686,73 @@ namespace LabMiddleware.Persistence.Migrations
                     b.ToTable("received_result", (string)null);
                 });
 
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.ReviewCase", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("OpenedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("opened_by");
+
+                    b.Property<long?>("PdfDocumentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("pdf_document_id");
+
+                    b.Property<long?>("ProtocolId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("protocol_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<string>("SubjectKey")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("subject_key");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_review_case");
+
+                    b.HasIndex("PdfDocumentId")
+                        .HasDatabaseName("ix_review_case_pdf_document_id");
+
+                    b.HasIndex("ProtocolId")
+                        .HasDatabaseName("ix_review_case_protocol_id");
+
+                    b.HasIndex("SubjectKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_review_case_subject_key")
+                        .HasFilter("status = 'Open'");
+
+                    b.ToTable("review_case", (string)null);
+                });
+
             modelBuilder.Entity("LabMiddleware.Persistence.Entities.TestMapping", b =>
                 {
                     b.Property<int>("Id")
@@ -648,6 +835,33 @@ namespace LabMiddleware.Persistence.Migrations
                         .HasConstraintName("fk_lis_practice_item_lis_practice_practice_code");
                 });
 
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.ProtocolDetermination", b =>
+                {
+                    b.HasOne("LabMiddleware.Persistence.Entities.Protocol", null)
+                        .WithMany("Determinations")
+                        .HasForeignKey("ProtocolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_protocol_determination_protocol_protocol_id");
+                });
+
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.ProtocolDocument", b =>
+                {
+                    b.HasOne("LabMiddleware.Persistence.Entities.PdfDocument", null)
+                        .WithMany()
+                        .HasForeignKey("PdfDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_protocol_document_pdf_document_pdf_document_id");
+
+                    b.HasOne("LabMiddleware.Persistence.Entities.Protocol", null)
+                        .WithMany()
+                        .HasForeignKey("ProtocolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_protocol_document_protocol_protocol_id");
+                });
+
             modelBuilder.Entity("LabMiddleware.Persistence.Entities.RawMessage", b =>
                 {
                     b.HasOne("LabMiddleware.Persistence.Entities.DeviceConnection", null)
@@ -699,6 +913,21 @@ namespace LabMiddleware.Persistence.Migrations
                         .HasConstraintName("fk_received_result_raw_message_raw_message_id");
                 });
 
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.ReviewCase", b =>
+                {
+                    b.HasOne("LabMiddleware.Persistence.Entities.PdfDocument", null)
+                        .WithMany()
+                        .HasForeignKey("PdfDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_review_case_pdf_document_pdf_document_id");
+
+                    b.HasOne("LabMiddleware.Persistence.Entities.Protocol", null)
+                        .WithMany()
+                        .HasForeignKey("ProtocolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_review_case_protocol_protocol_id");
+                });
+
             modelBuilder.Entity("LabMiddleware.Persistence.Entities.TestMapping", b =>
                 {
                     b.HasOne("LabMiddleware.Persistence.Entities.Device", null)
@@ -720,6 +949,11 @@ namespace LabMiddleware.Persistence.Migrations
                         .HasForeignKey("PracticeCode", "PanelItem")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_test_mapping_lis_practice_item_practice_code_panel_item");
+                });
+
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.Protocol", b =>
+                {
+                    b.Navigation("Determinations");
                 });
 
             modelBuilder.Entity("LabMiddleware.Persistence.Entities.RawMessage", b =>

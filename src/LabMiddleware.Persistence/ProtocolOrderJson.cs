@@ -22,4 +22,10 @@ public static class ProtocolOrderJson
         return JsonSerializer.Deserialize<ProtocolOrder>(json, Options)
             ?? throw new InvalidOperationException("El pedido guardado está vacío.");
     }
+
+    /// <summary>Los datos del paciente de un protocolo (<c>protocol.patient_json</c>). Nunca llevan DNI ni saldo.</summary>
+    public static string SerializePatient(OrderPatient patient)
+    {
+        return JsonSerializer.Serialize(patient, Options);
+    }
 }

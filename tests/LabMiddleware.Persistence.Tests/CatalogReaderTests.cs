@@ -6,11 +6,11 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 namespace LabMiddleware.Persistence.Tests;
 
 /// <summary>
-/// El catálogo y el mapeo que cargó la migración AddTestCatalog, leídos con el rol del servicio (H6).
+/// El catálogo y el mapeo que cargó la migración AddTestCatalog, leídos con el rol del servicio (H6, H8a).
 /// </summary>
 [TestFixture]
 [Category(TestDatabase.Category)]
-public class TestCatalogReaderTests
+public class CatalogReaderTests
 {
     private const string DeviceName = "BS-200E";
 
@@ -19,7 +19,7 @@ public class TestCatalogReaderTests
     {
         CatalogSeedData seed = CatalogSeed.Load();
 
-        TestCatalog catalog = await NewReader().LoadAsync(DeviceName, CancellationToken.None);
+        TestCatalog catalog = (await NewReader().LoadAsync(DeviceName, CancellationToken.None)).Tests;
 
         Assert.That(catalog.Tests, Has.Count.EqualTo(seed.Tests.Count));
         foreach (SeedTest expected in seed.Tests)
@@ -36,7 +36,7 @@ public class TestCatalogReaderTests
     [Test]
     public async Task Load_ThenResolve_GoesFromTheDeviceCodeToItsDetermination()
     {
-        TestCatalog catalog = await NewReader().LoadAsync(DeviceName, CancellationToken.None);
+        TestCatalog catalog = (await NewReader().LoadAsync(DeviceName, CancellationToken.None)).Tests;
 
         MappedTest? test = catalog.Resolve("1922").Test;
 
@@ -58,10 +58,21 @@ public class TestCatalogReaderTests
         Assert.That(items, Is.EqualTo(expectedItems));
     }
 
+    [Test]
+    public async Task Load_PracticeCatalog_HasTheHepatogramWithItsItemsInOrder()
+    {
+        PracticeCatalog practices = (await NewReader().LoadAsync(DeviceName, CancellationToken.None)).Practices;
+
+        CatalogPractice? hepatogram = practices.Find("481");
+
+        Assert.That(hepatogram?.Kind, Is.EqualTo(PracticeKind.Panel));
+        Assert.That(hepatogram?.Items, Is.EqualTo(new[] { "GOT", "GPT", "FAL", "BT", "BD", "BI" }));
+    }
+
     /// <summary>Con el rol del servicio, como lo usará el cruce (H8).</summary>
-    private static TestCatalogReader NewReader()
+    private static CatalogReader NewReader()
     {
         var factory = new PooledDbContextFactory<LabDbContext>(LabDbContextOptions.Create(DatabaseSetUp.Connections.App));
-        return new TestCatalogReader(factory);
+        return new CatalogReader(factory);
     }
 }
