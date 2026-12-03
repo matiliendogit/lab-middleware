@@ -35,7 +35,10 @@ stateDiagram-v2
 - Se separa por el marco, nunca por lecturas TCP (R5). Un búfer por conexión acumula bytes entre lecturas.
 - Tamaño máximo de mensaje configurable (propuesta: 64 KB, más de 200 veces lo observado **[Hecho]** ~300 bytes). Protege contra un marco que nunca se cierra.
 - Un `0x0B` dentro de un mensaje abierto: se registra como anomalía, se guarda lo anterior como fragmento y se empieza un mensaje nuevo. [Propuesta] No se observó.
-- Bytes fuera de marco: se guardan en el diario como fragmento, sin ACK.
+- Bytes fuera de marco: se guardan en el diario como fragmento, sin ACK. Salen como fragmento cuando llega un `0x0B` o cuando termina cada lectura: no quedan retenidos esperando la próxima.
+- Un `0x1C` seguido de `0x0B`: el `0x1C` queda dentro del mensaje y el `0x0B` se trata como un inicio dentro de un mensaje abierto (regla de arriba).
+- Ningún byte se descarta: un mensaje que supera el máximo sale entero como fragmento y lo que sigue, hasta el próximo `0x0B`, se trata como fuera de marco. Al cerrarse la conexión, un mensaje sin cierre también sale como fragmento.
+- Implementado en H2: `MllpFrameSplitter` (`LabMiddleware.Instruments.Bs200e/Framing`).
 
 ### 2.2 Diario
 
@@ -60,7 +63,9 @@ Reglas (R9, R10, R13):
 
 **Qué pasa con un `ORU^R01` que no se puede interpretar** (por ejemplo, falta el `OBX`). [Propuesta]: si los bytes quedaron guardados, se responde **AA** igual y el mensaje va a revisión como "no interpretable". Motivo: el rechazo (`AE`/`AR`) dispara alarmas en el equipo **[Manual]** y no se probó **[Pendiente]**; la base pide no usarlo sin probarlo. Consecuencia: el equipo da por entregado algo que el middleware no supo leer, y solo la cola de revisión lo hace visible. Riesgo K2 en [08](08-pruebas-y-riesgos.md).
 
-Para responder hacen falta `MSH-3`, `MSH-4`, `MSH-10` y `MSH-16`. Si el `MSH` mismo no se puede leer, no se responde (no hay con qué armar el ACK) y se registra.
+Para responder hacen falta `MSH-3`, `MSH-4`, `MSH-10` y `MSH-16`. Si el `MSH` mismo no se puede leer, no se responde (no hay con qué armar el ACK) y se registra. **[Propuesta]** Lo mismo si `MSH-10` llega vacío: el equipo no podría asociar el ACK a ningún mensaje. Si falta `MSH-3`, `MSH-4` o `MSH-16`, se devuelven vacíos (R7). No se observó ninguno de estos casos.
+
+Implementado en H2: `MshHeader` lee esos campos (más `MSH-7` y `MSH-9`, que también van a `mensaje_crudo`) sin esperar al parser completo, y `AckBuilder` arma el ACK (`LabMiddleware.Instruments.Bs200e/Acknowledgement`).
 
 ## 4. Parseo
 
