@@ -78,4 +78,7 @@ public enum ReviewCaseType
 
     /// <summary>Se editó un operando después de que el equipo calculó esta determinación (doc 06 §6bis).</summary>
     OperandModified,
+
+    /// <summary>Sin asignar: el operador lo desasignó (doc 06 §4). El cruce no lo vuelve a asignar solo.</summary>
+    UnassignedByOperator,
 }

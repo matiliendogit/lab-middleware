@@ -43,6 +43,40 @@ internal static class ReviewCaseWriter
         });
     }
 
+    /// <summary>
+    /// Un caso por determinación y tipo. Si ya estaba abierto (llega un tercer resultado), se actualiza su propuesta.
+    /// Un duplicado reemplaza a los otros casos abiertos de la misma determinación (dilución a confirmar, criterio de
+    /// la LDL): el duplicado ya muestra todos los resultados con la preselección que corresponde (doc 06 §6.2, §6bis).
+    /// </summary>
+    public static async Task OpenOrUpdateDeterminationCaseAsync(
+        LabDbContext db, long determinationId, DeterminationCase determinationCase, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (determinationCase.Type == ReviewCaseType.Duplicate)
+        {
+            string duplicateType = ReviewCaseType.Duplicate.ToString();
+            await db.ReviewCases
+                .Where(c => c.ProtocolDeterminationId == determinationId && c.Type != duplicateType && c.Status == ReviewCaseStatus.Open)
+                .ExecuteUpdateAsync(
+                    update => update
+                        .SetProperty(c => c.Status, ReviewCaseStatus.Superseded)
+                        .SetProperty(c => c.ClosedAt, now)
+                    .SetProperty(c => c.ClosedBy, BySystem),
+                    cancellationToken);
+        }
+
+        var reviewCase = new NewReviewCase(determinationCase.Type, determinationCase.Reason, DeterminationId: determinationId, Proposal: determinationCase.Proposal);
+        string subjectKey = SubjectKeyOf(reviewCase);
+        ReviewCase? open = await db.ReviewCases.SingleOrDefaultAsync(c => c.SubjectKey == subjectKey && c.Status == ReviewCaseStatus.Open, cancellationToken);
+        if (open is null)
+        {
+            await AddIfNotOpenAsync(db, reviewCase, now, cancellationToken);
+            return;
+        }
+
+        open.Reason = reviewCase.Reason;
+        open.ProposalJson = ProposalJsonOf(reviewCase.Proposal);
+    }
+
     /// <summary>Tipo y referencias en un texto, por ejemplo "Duplicate:protocol=-:pdf=-:result=-:sample=-:message=-:determination=8".</summary>
     public static string SubjectKeyOf(NewReviewCase reviewCase)
     {

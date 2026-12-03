@@ -14,6 +14,10 @@ internal sealed class ProtocolConfiguration : IEntityTypeConfiguration<Protocol>
         protocol.HasIndex(p => p.Number).IsUnique();
 
         protocol.Property(p => p.PatientJson).HasColumnType("jsonb");
+        protocol.Property(p => p.Origin).HasConversion<string>();
+
+        // Escenario 11: xmin cambia con cada UPDATE; si no coincide con el que vio el operador, no se guarda.
+        protocol.Property(p => p.Version).IsRowVersion();
 
         protocol.HasMany(p => p.Determinations).WithOne().HasForeignKey(d => d.ProtocolId).OnDelete(DeleteBehavior.Restrict);
     }

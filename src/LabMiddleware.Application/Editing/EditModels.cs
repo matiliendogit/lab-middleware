@@ -1,7 +1,9 @@
 using LabMiddleware.Application.Cross;
+using LabMiddleware.Application.Orders;
 using LabMiddleware.Application.Results;
 using LabMiddleware.Domain.Cross;
 using LabMiddleware.Domain.Editing;
+using LabMiddleware.Domain.Protocols;
 
 namespace LabMiddleware.Application.Editing;
 
@@ -51,7 +53,8 @@ public sealed record EditOutcome(EditStatus Status, string? Message, IReadOnlyLi
 public sealed record ValueEdit(long ResultId, int ExpectedVersion);
 
 /// <summary>A qué determinación está asignado un resultado (asignación vigente).</summary>
-public sealed record AssignedTo(long DeterminationId, long ProtocolId, DeterminationKey Determination);
+/// <param name="AssignmentId">La asignación vigente: es la versión que manda el operador al desasignar o reasignar.</param>
+public sealed record AssignedTo(long AssignmentId, long DeterminationId, long ProtocolId, DeterminationKey Determination);
 
 /// <summary>Un resultado recibido, con el estado vigente de su valor.</summary>
 /// <param name="CurrentVersion">El número de la última versión de su valor; 0 si no tiene ninguna.</param>
@@ -106,7 +109,35 @@ public sealed record NewValueVersion(
 public sealed record ChosenResult(long DeterminationId, uint ExpectedVersion, long ResultId);
 
 /// <summary>Un caso que cierra el operador, con la versión que vio (null si lo cierra como consecuencia de otra acción).</summary>
-public sealed record CaseToClose(long CaseId, uint? ExpectedVersion, string Resolution);
+/// <param name="IsDiscarded">Si se descarta (queda registrado y no se vuelve a cruzar) en vez de resolverse.</param>
+public sealed record CaseToClose(long CaseId, uint? ExpectedVersion, string Resolution, bool IsDiscarded = false);
+
+/// <summary>Una asignación hecha por el operador (H9b).</summary>
+public sealed record NewManualAssignment(long ResultId, long DeterminationId, string Rule);
+
+/// <summary>El caso que deja una asignación sobre su determinación (duplicado, dilución, criterio).</summary>
+public sealed record DeterminationCaseToOpen(long DeterminationId, DeterminationCase Case);
+
+/// <summary>Un cambio de los datos de un protocolo, con la versión que vio el operador. Null es "no cambia".</summary>
+public sealed record ProtocolEdit(long ProtocolId, uint ExpectedVersion, string? NewNumber, OrderPatient? NewPatient);
+
+/// <summary>Un protocolo creado a mano porque el PDF no existe (doc 06 §4; doc 05 §6).</summary>
+public sealed record NewManualProtocol(
+    string Number,
+    DateOnly Date,
+    OrderPatient Patient,
+    IReadOnlyList<ExpandedDetermination> Determinations,
+    IReadOnlyList<NewReviewCase> CasesToOpen);
+
+/// <summary>Una asignación vigente de un protocolo, para el re-cruce al cambiar su número (escenario 10).</summary>
+/// <param name="ProtocolCandidates">Los protocolos leídos del PID-5 del resultado.</param>
+public sealed record ProtocolAssignment(long AssignmentId, long ResultId, long DeterminationId, bool IsAutomatic, IReadOnlyList<string> ProtocolCandidates);
+
+/// <summary>Un protocolo con su versión y sus asignaciones vigentes.</summary>
+public sealed record ProtocolInfo(long Id, string Number, uint Version, OrderPatient Patient, IReadOnlyList<ProtocolAssignment> Assignments);
+
+/// <summary>Una muestra del equipo con sus resultados y los casos abiertos de la muestra.</summary>
+public sealed record SampleInfo(long Id, IReadOnlyList<long> ResultIds, IReadOnlyList<CaseInfo> OpenCases);
 
 /// <summary>Un evento de auditoría (doc 03 §5): qué cambió, sobre qué entidad, antes y después.</summary>
 public sealed record AuditEntry(string Action, string EntityType, long EntityId, object? Before, object? After);
@@ -124,6 +155,17 @@ public sealed class EditChanges
     public List<CaseToClose> CasesToClose { get; } = [];
 
     public List<NewReviewCase> CasesToOpen { get; } = [];
+
+    /// <summary>Asignaciones que dejan de estar vigentes (desasignar, reasignar, re-cruce). Nunca se borran.</summary>
+    public List<long> AssignmentsToEnd { get; } = [];
+
+    public List<NewManualAssignment> NewAssignments { get; } = [];
+
+    public List<DeterminationCaseToOpen> DeterminationCasesToOpen { get; } = [];
+
+    public ProtocolEdit? ProtocolEdit { get; set; }
+
+    public NewManualProtocol? NewProtocol { get; set; }
 
     /// <summary>Determinaciones cuyo estado se recalcula al final, con <c>DeterminationStatus</c>.</summary>
     public HashSet<long> DeterminationsToRefresh { get; } = [];

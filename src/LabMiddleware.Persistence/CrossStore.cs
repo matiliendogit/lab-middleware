@@ -55,13 +55,14 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
             return null;
         }
 
-        // El pedido original es el del PDF que creó el protocolo.
-        string sourceOrderJson = await db.ProtocolDocuments
+        // El pedido original es el del PDF que creó el protocolo. Uno creado a mano no tiene (H9b).
+        string? sourceOrderJson = await db.ProtocolDocuments
             .Where(pd => pd.ProtocolId == protocol.Id && pd.Relation == ProtocolDocumentRelation.Created)
-            .Join(db.PdfDocuments, pd => pd.PdfDocumentId, d => d.Id, (pd, d) => d.OrderJson!)
-            .SingleAsync(cancellationToken);
+            .Join(db.PdfDocuments, pd => pd.PdfDocumentId, d => d.Id, (pd, d) => d.OrderJson)
+            .SingleOrDefaultAsync(cancellationToken);
 
-        return new ExistingProtocol(protocol.Id, ProtocolOrderJson.Deserialize(sourceOrderJson));
+        ProtocolOrder? sourceOrder = sourceOrderJson is null ? null : ProtocolOrderJson.Deserialize(sourceOrderJson);
+        return new ExistingProtocol(protocol.Id, sourceOrder);
     }
 
     public async Task CreateProtocolAsync(NewProtocol protocol, CancellationToken cancellationToken)
@@ -217,7 +218,7 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
         await db.ReviewCases
             .Where(c => c.Status == ReviewCaseStatus.Open && c.OpenedBy == ReviewCaseWriter.BySystem && waitingTypes.Contains(c.Type))
             .Where(c => db.ReceivedResults.Any(r => r.Id == c.ReceivedResultId
-                && db.Protocols.Any(p => r.ProtocolCandidates.Contains(p.Number) && p.CreatedAt > c.CreatedAt)))
+                && db.Protocols.Any(p => r.ProtocolCandidates.Contains(p.Number) && p.NumberSetAt > c.CreatedAt)))
             .ExecuteUpdateAsync(
                 update => update
                     .SetProperty(c => c.Status, ReviewCaseStatus.Superseded)
@@ -235,20 +236,45 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
             join link in db.SampleResults on result.Id equals link.ReceivedResultId
             join message in db.RawMessages on result.RawMessageId equals message.Id
             where !db.ResultAssignments.Any(a => a.ReceivedResultId == result.Id && a.IsCurrent)
-            where !db.ReviewCases.Any(c => c.Status == ReviewCaseStatus.Open
+            // Lo que el operador descartó (H9b) tampoco se vuelve a cruzar.
+            where !db.ReviewCases.Any(c => (c.Status == ReviewCaseStatus.Open || c.Status == ReviewCaseStatus.Discarded)
                 && (c.ReceivedResultId == result.Id || c.DeviceSampleId == link.DeviceSampleId))
             orderby result.Id
-            select new { Result = result, link.DeviceSampleId, MessageId = message.Id, message.ReceivedAt, message.Sha256 })
+            select new CrossRow(result, link.DeviceSampleId, message.Id, message.ReceivedAt, message.Sha256))
             .ToListAsync(cancellationToken);
 
+        return await ToResultsToCrossAsync(db, rows, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ResultToCross>> GetResultsToCrossAsync(IReadOnlyList<long> resultIds, CancellationToken cancellationToken)
+    {
+        await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        var rows = await (
+            from result in db.ReceivedResults
+            join link in db.SampleResults on result.Id equals link.ReceivedResultId
+            join message in db.RawMessages on result.RawMessageId equals message.Id
+            where resultIds.Contains(result.Id)
+            orderby result.Id
+            select new CrossRow(result, link.DeviceSampleId, message.Id, message.ReceivedAt, message.Sha256))
+            .ToListAsync(cancellationToken);
+
+        return await ToResultsToCrossAsync(db, rows, cancellationToken);
+    }
+
+    /// <summary>Un resultado agrupado, con lo que hace falta de su muestra y su mensaje para cruzarlo.</summary>
+    private sealed record CrossRow(ReceivedResult Result, long DeviceSampleId, long MessageId, DateTimeOffset ReceivedAt, byte[] Sha256);
+
+    private async Task<List<ResultToCross>> ToResultsToCrossAsync(LabDbContext db, List<CrossRow> rows, CancellationToken cancellationToken)
+    {
         List<long> sampleIds = rows.Select(row => row.DeviceSampleId).Distinct().ToList();
         Dictionary<long, List<SampleValue>> valuesBySample = await ReadSampleValuesAsync(db, sampleIds, cancellationToken);
 
-        var pending = new List<ResultToCross>();
-        foreach (var row in rows)
+        var crossable = new List<ResultToCross>();
+        foreach (CrossRow row in rows)
         {
             bool isRetransmission = await IsRetransmissionAsync(db, row.MessageId, row.Sha256, row.ReceivedAt, cancellationToken);
-            pending.Add(new ResultToCross(
+            crossable.Add(new ResultToCross(
                 row.Result.Id,
                 row.Result.TestCode,
                 ToIdentification(row.Result),
@@ -260,7 +286,7 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
                 valuesBySample.GetValueOrDefault(row.DeviceSampleId, [])));
         }
 
-        return pending;
+        return crossable;
     }
 
     public async Task<IReadOnlyList<string>> GetProtocolNumbersAsync(CancellationToken cancellationToken)
@@ -373,45 +399,11 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
 
         if (assignment.Case is not null)
         {
-            await OpenOrUpdateDeterminationCaseAsync(db, assignment.DeterminationId, assignment.Case, now, cancellationToken);
+            await ReviewCaseWriter.OpenOrUpdateDeterminationCaseAsync(db, assignment.DeterminationId, assignment.Case, now, cancellationToken);
         }
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-    }
-
-    /// <summary>
-    /// Un caso por determinación y tipo. Si ya estaba abierto (llega un tercer resultado), se actualiza su propuesta.
-    /// Un duplicado reemplaza a los otros casos abiertos de la misma determinación (dilución a confirmar, criterio de
-    /// la LDL): el duplicado ya muestra todos los resultados con la preselección que corresponde (doc 06 §6.2, §6bis).
-    /// </summary>
-    private static async Task OpenOrUpdateDeterminationCaseAsync(
-        LabDbContext db, long determinationId, DeterminationCase determinationCase, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        if (determinationCase.Type == ReviewCaseType.Duplicate)
-        {
-            string duplicateType = ReviewCaseType.Duplicate.ToString();
-            await db.ReviewCases
-                .Where(c => c.ProtocolDeterminationId == determinationId && c.Type != duplicateType && c.Status == ReviewCaseStatus.Open)
-                .ExecuteUpdateAsync(
-                    update => update
-                        .SetProperty(c => c.Status, ReviewCaseStatus.Superseded)
-                        .SetProperty(c => c.ClosedAt, now)
-                    .SetProperty(c => c.ClosedBy, ReviewCaseWriter.BySystem),
-                    cancellationToken);
-        }
-
-        var reviewCase = new NewReviewCase(determinationCase.Type, determinationCase.Reason, DeterminationId: determinationId, Proposal: determinationCase.Proposal);
-        string subjectKey = ReviewCaseWriter.SubjectKeyOf(reviewCase);
-        ReviewCase? open = await db.ReviewCases.SingleOrDefaultAsync(c => c.SubjectKey == subjectKey && c.Status == ReviewCaseStatus.Open, cancellationToken);
-        if (open is null)
-        {
-            await ReviewCaseWriter.AddIfNotOpenAsync(db, reviewCase, now, cancellationToken);
-            return;
-        }
-
-        open.Reason = reviewCase.Reason;
-        open.ProposalJson = ReviewCaseWriter.ProposalJsonOf(reviewCase.Proposal);
     }
 
     /// <summary>
@@ -459,6 +451,9 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
         var entity = new Protocol
         {
             Number = order.ProtocolNumber,
+            OriginalNumber = order.ProtocolNumber,
+            NumberSetAt = now,
+            Origin = ProtocolOrigin.Pdf,
             Date = order.Date,
             TimeText = order.TimeText,
             PatientJson = ProtocolOrderJson.SerializePatient(order.Patient),

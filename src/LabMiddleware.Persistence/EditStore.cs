@@ -1,5 +1,6 @@
 using System.Text.Json;
 using LabMiddleware.Application.Editing;
+using LabMiddleware.Application.Orders;
 using LabMiddleware.Domain.Catalog;
 using LabMiddleware.Domain.Cross;
 using LabMiddleware.Domain.Editing;
@@ -36,7 +37,7 @@ public sealed class EditStore(IDbContextFactory<LabDbContext> contextFactory, Ti
             from assignment in db.ResultAssignments
             join determination in db.ProtocolDeterminations on assignment.ProtocolDeterminationId equals determination.Id
             where assignment.IsCurrent && resultIds.Contains(assignment.ReceivedResultId)
-            select new { assignment.ReceivedResultId, DeterminationId = determination.Id, determination.ProtocolId, determination.PracticeCode, determination.PanelItem })
+            select new { AssignmentId = assignment.Id, assignment.ReceivedResultId, DeterminationId = determination.Id, determination.ProtocolId, determination.PracticeCode, determination.PanelItem })
             .ToListAsync(cancellationToken);
 
         var editable = new List<EditableResult>();
@@ -47,7 +48,7 @@ public sealed class EditStore(IDbContextFactory<LabDbContext> contextFactory, Ti
             var assignment = assignments.SingleOrDefault(a => a.ReceivedResultId == result.Id);
             AssignedTo? assignedTo = assignment is null
                 ? null
-                : new AssignedTo(assignment.DeterminationId, assignment.ProtocolId, new DeterminationKey(assignment.PracticeCode, assignment.PanelItem));
+                : new AssignedTo(assignment.AssignmentId, assignment.DeterminationId, assignment.ProtocolId, new DeterminationKey(assignment.PracticeCode, assignment.PanelItem));
 
             editable.Add(new EditableResult(
                 result.Id,
@@ -120,6 +121,72 @@ public sealed class EditStore(IDbContextFactory<LabDbContext> contextFactory, Ti
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<CaseInfo>> GetOpenResultCasesAsync(IReadOnlyList<long> resultIds, CancellationToken cancellationToken)
+    {
+        await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        List<ReviewCase> cases = await db.ReviewCases.AsNoTracking()
+            .Where(c => c.Status == ReviewCaseStatus.Open && c.ReceivedResultId != null && resultIds.Contains(c.ReceivedResultId.Value))
+            .OrderBy(c => c.Id)
+            .ToListAsync(cancellationToken);
+
+        return cases.Select(ToCaseInfo).ToList();
+    }
+
+    public async Task<SampleInfo?> GetSampleAsync(long sampleId, CancellationToken cancellationToken)
+    {
+        await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        bool exists = await db.DeviceSamples.AnyAsync(s => s.Id == sampleId, cancellationToken);
+        if (!exists)
+        {
+            return null;
+        }
+
+        List<long> resultIds = await db.SampleResults
+            .Where(link => link.DeviceSampleId == sampleId)
+            .OrderBy(link => link.ReceivedResultId)
+            .Select(link => link.ReceivedResultId)
+            .ToListAsync(cancellationToken);
+
+        List<ReviewCase> openCases = await db.ReviewCases.AsNoTracking()
+            .Where(c => c.Status == ReviewCaseStatus.Open && c.DeviceSampleId == sampleId)
+            .OrderBy(c => c.Id)
+            .ToListAsync(cancellationToken);
+
+        return new SampleInfo(sampleId, resultIds, openCases.Select(ToCaseInfo).ToList());
+    }
+
+    public async Task<ProtocolInfo?> GetProtocolAsync(long protocolId, CancellationToken cancellationToken)
+    {
+        await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        Protocol? protocol = await db.Protocols.AsNoTracking().SingleOrDefaultAsync(p => p.Id == protocolId, cancellationToken);
+        if (protocol is null)
+        {
+            return null;
+        }
+
+        List<ProtocolAssignment> assignments = await (
+            from assignment in db.ResultAssignments
+            join determination in db.ProtocolDeterminations on assignment.ProtocolDeterminationId equals determination.Id
+            join result in db.ReceivedResults on assignment.ReceivedResultId equals result.Id
+            where assignment.IsCurrent && determination.ProtocolId == protocolId
+            orderby assignment.Id
+            select new ProtocolAssignment(
+                assignment.Id, result.Id, determination.Id, assignment.Origin == AssignmentOrigin.Automatic, result.ProtocolCandidates))
+            .ToListAsync(cancellationToken);
+
+        OrderPatient patient = ProtocolOrderJson.DeserializePatient(protocol.PatientJson);
+        return new ProtocolInfo(protocol.Id, protocol.Number, protocol.Version, patient, assignments);
+    }
+
+    public async Task<bool> ProtocolNumberExistsAsync(string number, CancellationToken cancellationToken)
+    {
+        await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await db.Protocols.AnyAsync(p => p.Number == number, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<ValueVersionView>> GetValueHistoryAsync(long resultId, CancellationToken cancellationToken)
     {
         await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -167,12 +234,30 @@ public sealed class EditStore(IDbContextFactory<LabDbContext> contextFactory, Ti
                 return false;
             }
 
-            // Acá la base controla las versiones (xmin) y el índice único de las versiones del valor.
+            bool assignmentsAreCurrent = await EndAssignmentsAsync(db, changes.AssignmentsToEnd, cancellationToken);
+            if (!assignmentsAreCurrent)
+            {
+                return false;
+            }
+
+            await EditProtocolAsync(db, changes.ProtocolEdit, now, cancellationToken);
+
+            // Acá la base controla las versiones (xmin) y los índices únicos. Las asignaciones que terminan se guardan
+            // antes de agregar las nuevas: una sola vigente por resultado.
+            await db.SaveChangesAsync(cancellationToken);
+
+            AddManualAssignments(db, changes.NewAssignments, now);
+            await AddManualProtocolAsync(db, changes.NewProtocol, who, now, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
 
             foreach (var reviewCase in changes.CasesToOpen)
             {
                 await ReviewCaseWriter.AddIfNotOpenAsync(db, reviewCase, now, cancellationToken);
+            }
+
+            foreach (DeterminationCaseToOpen determinationCase in changes.DeterminationCasesToOpen)
+            {
+                await ReviewCaseWriter.OpenOrUpdateDeterminationCaseAsync(db, determinationCase.DeterminationId, determinationCase.Case, now, cancellationToken);
             }
 
             await db.SaveChangesAsync(cancellationToken);
@@ -265,7 +350,7 @@ public sealed class EditStore(IDbContextFactory<LabDbContext> contextFactory, Ti
                 db.Entry(reviewCase).Property(c => c.Version).OriginalValue = toClose.ExpectedVersion.Value;
             }
 
-            reviewCase.Status = ReviewCaseStatus.Resolved;
+            reviewCase.Status = toClose.IsDiscarded ? ReviewCaseStatus.Discarded : ReviewCaseStatus.Resolved;
             reviewCase.Resolution = toClose.Resolution;
             reviewCase.ClosedAt = now;
             reviewCase.ClosedBy = ReviewCaseWriter.ByOperator;
@@ -273,6 +358,112 @@ public sealed class EditStore(IDbContextFactory<LabDbContext> contextFactory, Ti
         }
 
         return true;
+    }
+
+    /// <summary>Las asignaciones dejan de estar vigentes. Devuelve false si alguna ya no lo estaba.</summary>
+    private static async Task<bool> EndAssignmentsAsync(LabDbContext db, List<long> assignmentIds, CancellationToken cancellationToken)
+    {
+        foreach (long assignmentId in assignmentIds)
+        {
+            ResultAssignment assignment = await db.ResultAssignments.SingleAsync(a => a.Id == assignmentId, cancellationToken);
+            if (!assignment.IsCurrent)
+            {
+                return false;
+            }
+
+            assignment.IsCurrent = false;
+        }
+
+        return true;
+    }
+
+    private static void AddManualAssignments(LabDbContext db, List<NewManualAssignment> assignments, DateTimeOffset now)
+    {
+        foreach (NewManualAssignment assignment in assignments)
+        {
+            db.ResultAssignments.Add(new ResultAssignment
+            {
+                ReceivedResultId = assignment.ResultId,
+                ProtocolDeterminationId = assignment.DeterminationId,
+                Origin = AssignmentOrigin.Manual,
+                Rule = assignment.Rule,
+                IsCurrent = true,
+                CreatedAt = now,
+            });
+        }
+    }
+
+    /// <summary>
+    /// Escenario 10: el número vigente cambia y el original queda. <see cref="Protocol.NumberSetAt"/> hace que el cruce
+    /// vuelva a evaluar los "protocolo no encontrado" de los resultados que traen el número nuevo.
+    /// </summary>
+    private static async Task EditProtocolAsync(LabDbContext db, ProtocolEdit? edit, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (edit is null)
+        {
+            return;
+        }
+
+        Protocol protocol = await db.Protocols.SingleAsync(p => p.Id == edit.ProtocolId, cancellationToken);
+        db.Entry(protocol).Property(p => p.Version).OriginalValue = edit.ExpectedVersion;
+
+        if (edit.NewNumber is not null)
+        {
+            protocol.Number = edit.NewNumber;
+            protocol.NumberSetAt = now;
+        }
+
+        if (edit.NewPatient is not null)
+        {
+            protocol.PatientJson = ProtocolOrderJson.SerializePatient(edit.NewPatient);
+        }
+    }
+
+    /// <summary>Crea el protocolo manual con sus determinaciones, sus casos y su evento de auditoría.</summary>
+    private static async Task AddManualProtocolAsync(
+        LabDbContext db, NewManualProtocol? newProtocol, OperatorContext who, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (newProtocol is null)
+        {
+            return;
+        }
+
+        var protocol = new Protocol
+        {
+            Number = newProtocol.Number,
+            OriginalNumber = newProtocol.Number,
+            NumberSetAt = now,
+            Origin = ProtocolOrigin.Manual,
+            Date = newProtocol.Date,
+            TimeText = "",
+            PatientJson = ProtocolOrderJson.SerializePatient(newProtocol.Patient),
+            FreeTextLines = [],
+            CreatedAt = now,
+        };
+
+        foreach (ExpandedDetermination determination in newProtocol.Determinations)
+        {
+            protocol.Determinations.Add(new ProtocolDetermination
+            {
+                PracticeCode = determination.PracticeCode,
+                PracticeName = determination.PracticeName,
+                PanelItem = determination.PanelItem,
+                ItemOrder = determination.Order,
+                State = determination.State,
+            });
+        }
+
+        db.Protocols.Add(protocol);
+        await db.SaveChangesAsync(cancellationToken);
+
+        foreach (var reviewCase in newProtocol.CasesToOpen)
+        {
+            await ReviewCaseWriter.AddIfNotOpenAsync(db, reviewCase with { ProtocolId = protocol.Id }, now, cancellationToken);
+        }
+
+        // El original de un protocolo manual queda en este evento.
+        var created = new { newProtocol.Number, newProtocol.Date, newProtocol.Patient, Determinations = newProtocol.Determinations.Count };
+        db.AuditEvents.Add(NewAuditEvent(new AuditEntry("CreateManualProtocol", "Protocol", protocol.Id, null, created), who, now));
     }
 
     /// <summary>
@@ -299,9 +490,14 @@ public sealed class EditStore(IDbContextFactory<LabDbContext> contextFactory, Ti
             determination.ChosenResultId = null;
         }
 
-        if (currentResultIds.Count < 2)
+        // Sin resultados, ningún caso de la determinación tiene sentido; con uno, el duplicado tampoco.
+        if (currentResultIds.Count == 0)
         {
-            await SupersedeDuplicateCaseAsync(db, determinationId, now, cancellationToken);
+            await SupersedeOpenCasesAsync(db, determinationId, onlyType: null, now, cancellationToken);
+        }
+        else if (currentResultIds.Count < 2)
+        {
+            await SupersedeOpenCasesAsync(db, determinationId, ReviewCaseType.Duplicate.ToString(), now, cancellationToken);
         }
 
         bool hasOpenCase = await db.ReviewCases.AnyAsync(
@@ -310,11 +506,12 @@ public sealed class EditStore(IDbContextFactory<LabDbContext> contextFactory, Ti
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    private static async Task SupersedeDuplicateCaseAsync(LabDbContext db, long determinationId, DateTimeOffset now, CancellationToken cancellationToken)
+    /// <param name="onlyType">Solo los casos de ese tipo; null para todos los de la determinación.</param>
+    private static async Task SupersedeOpenCasesAsync(LabDbContext db, long determinationId, string? onlyType, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        string duplicateType = ReviewCaseType.Duplicate.ToString();
         await db.ReviewCases
-            .Where(c => c.ProtocolDeterminationId == determinationId && c.Type == duplicateType && c.Status == ReviewCaseStatus.Open)
+            .Where(c => c.ProtocolDeterminationId == determinationId && c.Status == ReviewCaseStatus.Open)
+            .Where(c => onlyType == null || c.Type == onlyType)
             .ExecuteUpdateAsync(
                 update => update
                     .SetProperty(c => c.Status, ReviewCaseStatus.Superseded)
@@ -327,19 +524,24 @@ public sealed class EditStore(IDbContextFactory<LabDbContext> contextFactory, Ti
     {
         foreach (AuditEntry entry in entries)
         {
-            db.AuditEvents.Add(new AuditEvent
-            {
-                OccurredAt = now,
-                Action = entry.Action,
-                EntityType = entry.EntityType,
-                EntityId = entry.EntityId,
-                BeforeJson = ToJson(entry.Before),
-                AfterJson = ToJson(entry.After),
-                Origin = ReviewCaseWriter.ByOperator,
-                Operator = who.Operator,
-                Workstation = who.Workstation,
-            });
+            db.AuditEvents.Add(NewAuditEvent(entry, who, now));
         }
+    }
+
+    private static AuditEvent NewAuditEvent(AuditEntry entry, OperatorContext who, DateTimeOffset now)
+    {
+        return new AuditEvent
+        {
+            OccurredAt = now,
+            Action = entry.Action,
+            EntityType = entry.EntityType,
+            EntityId = entry.EntityId,
+            BeforeJson = ToJson(entry.Before),
+            AfterJson = ToJson(entry.After),
+            Origin = ReviewCaseWriter.ByOperator,
+            Operator = who.Operator,
+            Workstation = who.Workstation,
+        };
     }
 
     private static string? ToJson(object? value)

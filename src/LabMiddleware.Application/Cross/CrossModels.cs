@@ -14,7 +14,8 @@ public sealed record Catalogs(PracticeCatalog Practices, TestCatalog Tests);
 public sealed record PdfToProcess(long PdfDocumentId, ReceivedPdfStatus Status, ProtocolOrder? Order, IReadOnlyList<string> RejectionReasons);
 
 /// <summary>Un protocolo que ya existe, con el pedido del PDF que lo creó (para comparar reimpresiones).</summary>
-public sealed record ExistingProtocol(long Id, ProtocolOrder SourceOrder);
+/// <param name="SourceOrder">Null si el protocolo se creó a mano (H9b): no vino de un PDF.</param>
+public sealed record ExistingProtocol(long Id, ProtocolOrder? SourceOrder);
 
 /// <summary>
 /// Un protocolo virtual por crear, con sus determinaciones y los casos que hay que abrir junto con él. Esos casos
