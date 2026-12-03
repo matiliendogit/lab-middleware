@@ -18,7 +18,7 @@ public enum PdfRejectionReason
     /// <summary>Falta el rótulo "FECHA:" o su valor.</summary>
     MissingDate,
 
-    /// <summary>La fecha no es una fecha dd/mm/aaaa válida.</summary>
+    /// <summary>La fecha no es una fecha día/mes/año válida (con o sin cero adelante).</summary>
     InvalidDate,
 
     /// <summary>La fecha es posterior a hoy, según el reloj del host.</summary>
