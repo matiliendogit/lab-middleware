@@ -48,6 +48,25 @@ public sealed class TestCatalog
     }
 
     /// <summary>
+    /// Si alguna prueba del mapeo produce esa determinación. Si ninguna, la determinación la hace otro equipo
+    /// (doc 06 §8). Las variantes inactivas cuentan: el equipo la puede hacer.
+    /// </summary>
+    public bool HasTestFor(string practiceCode, string? panelItem)
+    {
+        foreach (MappedTest test in _testsByCode.Values)
+        {
+            bool samePractice = test.Determination.PracticeCode == practiceCode;
+            bool sameItem = test.Determination.PanelItem == panelItem;
+            if (samePractice && sameItem)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Q25: no se sabe si el equipo manda "015" o "15". Si llega uno y está mapeado el otro, se sugiere,
     /// no se asigna. No se deduce nada más del código (un dígito de más, como 9022, no se sugiere).
     /// </summary>

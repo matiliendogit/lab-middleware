@@ -2,6 +2,30 @@
 
 Es la parte que reemplaza la transcripción manual. La regla que gobierna todo: **el sistema asigna solo cuando no hay duda; en cualquier otro caso sugiere y espera al operador** (D11).
 
+## 0. Implementación (desde H8, 03/12)
+
+**Decisiones de MATI (03/12):**
+- **H8 en tres partes:**
+  - H8a: protocolos virtuales;
+  - H8b: muestras y asignación automática;
+  - H8c: sugerencias, apellido y calculadas.
+- **Escenarios de 08 §2.3 que se mueven:** el 9, el 10, el 11 y el 14 pasan a H9, porque necesitan ediciones; el 21 pasa a H12.
+- **Espera:** "esperando protocolo" pasa a "sin asignar" a las 2 h, configurable.
+- **Criterios de LDL y del calcio corregido:** son constantes del dominio, en una sola clase.
+- **Apellido que no coincide (§2.5):** cada palabra de 3 letras o más del texto extra tiene que estar en el paciente del PDF. No importan mayúsculas ni tildes, y se saltean DIL, los factores y habitaciones como `H12`.
+
+**Cómo corre.** `CrossWorker` (`Application/Cross`) hace una vuelta cada 5 s, como servicio aparte del receptor (R11). La base es la cola: cada vuelta procesa lo pendiente. Por eso el orden de llegada no importa (R16) y un reinicio retoma solo. Las reglas puras están en `Domain` (`Protocols/`, `Cross/`), y el acceso a datos en `CrossStore` (`Persistence`).
+
+**H8a, protocolos virtuales:** cada PDF aceptado sin procesar pasa por `ProtocolExpander` (`Domain/Protocols`), que lo convierte en un protocolo con sus determinaciones:
+- simple: una determinación;
+- panel: sus ítems, en el orden del catálogo;
+- panel sin ítems conocidos: una sola determinación;
+- administrativa: ninguna.
+
+Una determinación que ninguna prueba del mapeo produce queda `NotDoneByThisDevice`. Un código que no está en el catálogo queda `UnknownPractice`, con un caso abierto. Además:
+- **Reimpresiones (doc 05 §6):** se compara el pedido completo salvo la hora, porque no se sabe si es la hora de impresión. Si es igual, solo se registra el PDF. Si cambió, se abre un caso y el protocolo no se toca.
+- **PDF rechazado:** abre un caso con sus motivos.
+
 ## 1. Piezas
 
 | Pieza | Viene de | Clave |

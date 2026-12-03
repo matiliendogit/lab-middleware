@@ -4,4 +4,9 @@
     <ProjectReference Include="..\LabMiddleware.Domain\LabMiddleware.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Para registrar el cruce sin depender del Host. -->
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
 </Project>
