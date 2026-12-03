@@ -12,7 +12,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Solo las ayudas que no dependen del receptor: rutas del repositorio y base de prueba. -->
+    <Compile Include="..\Shared\TestPaths.cs" Link="Shared\TestPaths.cs" />
+    <Compile Include="..\Shared\Database\*.cs" Link="Shared\Database\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="NUnit.Framework" />
+    <Using Include="LabMiddleware.TestSupport" />
   </ItemGroup>
 
 </Project>

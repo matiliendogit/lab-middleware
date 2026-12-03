@@ -10,6 +10,12 @@
   <ItemGroup Label="Producción">
     <!-- Misma versión que el runtime de .NET 10 instalado. -->
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
+
+    <!-- PostgreSQL con EF Core (decisión de MATI, 03/12). Design solo sirve para generar migraciones. -->
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
+    <!-- Tablas y columnas en snake_case (raw_message, received_at), como en el doc 03. -->
+    <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
   </ItemGroup>
 
   <ItemGroup Label="Pruebas">
