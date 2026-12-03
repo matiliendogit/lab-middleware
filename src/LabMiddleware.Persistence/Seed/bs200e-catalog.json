@@ -33,11 +33,11 @@
     { "code": "1331", "name": "Ca corregido", "kind": "Simple" },
     { "code": "3910", "name": "Col-No-HDL", "kind": "Simple" },
     { "code": "546", "name": "IONOGRAMA", "kind": "Panel", "items": [ "Na", "K" ] },
-    { "code": "168", "name": "CLORO", "kind": "Simple" },
+    { "code": "168", "name": "CLORO PLASMATICO", "kind": "Simple" },
     { "code": "05", "name": "ACIDO BASE NORMOGRAMA", "kind": "Panel" },
     { "code": "475", "name": "HEMOGRAMA", "kind": "Panel" },
     { "code": "711", "name": "ORINA COMPLETA", "kind": "Panel" },
-    { "code": "1070", "name": "HbA1c", "kind": "Simple" },
+    { "code": "1070", "name": "HEMOGLOBINA GLICADA (HbA1c)", "kind": "Simple" },
     { "code": "001", "name": "ACTO BIOQUIMICO", "kind": "Administrative" },
     { "code": "1001", "name": "ACTO BIOQUIMICO INTERNADO", "kind": "Administrative" }
   ],

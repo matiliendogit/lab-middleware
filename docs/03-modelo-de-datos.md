@@ -209,7 +209,7 @@ Agrupa resultados por (`equipo`, `OBR-3`, `OBR-7`, `PID-5`) según R21.
 | numero_vigente | text | Editable (D6); el original no se pierde |
 | fecha | date | Del PDF; ver Q2 sobre unicidad |
 | hora_texto | text | `HORA:` del PDF, p. ej. `7:53AM` **[Hecho]**; sin convertir |
-| paciente_original | jsonb | Datos tal como vinieron: nombre, edad, médico, obra social. **No** se guardan DNI ni saldo salvo decisión (Q7) |
+| paciente_original | jsonb | Datos tal como vinieron: nombre, edad, médico, obra social. **No** se guardan DNI ni saldo (Q7; decisión de MATI del 03/12: nunca, el lector de PDF ni los extrae) |
 | paciente_vigente | jsonb | Editables |
 | observacion | text | Renglón libre del PDF ("UTI C5"). Se muestra, no se interpreta |
 | documento_pdf_id | bigint | Nulo si se crea a mano |

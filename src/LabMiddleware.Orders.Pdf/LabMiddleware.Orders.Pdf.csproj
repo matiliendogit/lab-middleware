@@ -4,4 +4,8 @@
     <ProjectReference Include="..\LabMiddleware.Application\LabMiddleware.Application.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="PdfPig" />
+  </ItemGroup>
+
 </Project>

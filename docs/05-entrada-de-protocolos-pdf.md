@@ -89,8 +89,12 @@ Clasificación actualizada el 30/11 con la lista de pruebas del equipo ([09](09-
 | 167662 | 546 | Ionograma (Na, K) | No: equipo de iono (fuera de alcance) [Supuesto] |
 | 167662 | 592 | Lactato | **Sí: LAC 592** **[Hecho]** (antes se suponía gases) |
 | 167662 | 168, 05 | Cloro, ácido base | **No:** no están en la lista del equipo, que está completa **[Lab] [Hecho]** |
-| ambos | 475, 711, 1070 | Hemograma, orina, HbA1c | No [Supuesto] |
-| ambos | 001, 1001 | Acto bioquímico | No es determinación |
+| ambos | 475 | Hemograma | No [Supuesto] |
+| 167541 | 711, 1070 | Orina completa, hemoglobina glicada (HbA1c) | No [Supuesto] |
+| 167541 | 001 | Acto bioquímico | No es determinación |
+| 167662 | 1001 | Acto bioquímico internado | No es determinación |
+
+**Corregido el 03/12 (H7a)** con la lectura de los dos PDF: 711 y 1070 están solo en 167541; 001 solo en 167541 y 1001 solo en 167662. Los nombres impresos son `1070- HEMOGLOBINA GLICADA (HbA1c)` y `168- CLORO PLASMATICO`. Así quedaron también en el catálogo.
 
 ## 3. Flujo
 
@@ -149,6 +153,26 @@ D17 decía "extracción por coordenadas". Con el formato real se ajusta así **[
 | Una sola página | — | Si hay más de una, se leen todas en orden, con aviso hasta ver un ejemplo real de varias páginas **[Pendiente]**. |
 
 Si falta un dato obligatorio, el PDF **no** crea un protocolo a medias: va a revisión con el motivo y el texto leído.
+
+### Implementado en H7a (03/12)
+
+`ProtocolPdfReader` (`LabMiddleware.Orders.Pdf/Reading`) lee un PDF con PdfPig y devuelve el pedido normalizado (`ProtocolOrder`, `Application/Orders`) o un rechazo con sus motivos.
+
+- **Lectura:**
+  - los renglones se arman por línea base, con tolerancia de 2 pt, página por página;
+  - cada rótulo toma las palabras siguientes hasta el próximo rótulo;
+  - el renglón libre son los renglones sin rótulo antes del primer separador, **uno o varios**, sin interpretar;
+  - los estudios son los renglones `dígitos-`;
+  - los subítems se guardan en orden de lectura (`GOT, BIL T, GPT, BIL D, FAL, BIL I` en el ejemplo, por las dos columnas) y sin los dos puntos.
+- **Datos del paciente (decisión de MATI, 03/12):** se guardan nombre, edad, médico y obra social, además del número, la fecha, la hora y el renglón libre. **El DNI y el saldo no se extraen nunca**: el lector los saltea, y una prueba verifica que no aparecen en el pedido.
+- **Motivos de rechazo (`PdfRejectionReason`):**
+  - el PDF no se puede leer;
+  - falta el número, o es inválido (no son solo dígitos o no tiene entre 4 y 8);
+  - falta la fecha, es inválida (no es `dd/mm/aaaa`) o es futura;
+  - falta el paciente;
+  - no hay estudios.
+- **Avisos que no rechazan (`PdfWarning`):** otro número en el nombre del archivo, más de una página, renglones que no son estudio ni subítem.
+- **Pruebas:** los mocks se generan en la prueba con el escritor de PdfPig y copian los dos ejemplos campo por campo, con un DNI inventado. Con `datos-locales/`, los dos PDF reales dan exactamente el mismo pedido que sus mocks.
 
 ## 5. Catálogo de prácticas del LIS
 
