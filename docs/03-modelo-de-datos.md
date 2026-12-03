@@ -359,8 +359,7 @@ Los nombres de este documento son conceptuales; en la base van en inglés y en s
 - **`review_case`:**
   - tiene un `subject_key` (tipo y referencias) con índice único mientras el caso está abierto, así que volver a procesar no abre dos veces el mismo caso;
   - estados: `Open`, `Resolved`, `Discarded` y `Superseded` (lo cierra el sistema cuando cambió la causa, H8b);
-  - por ahora referencia protocolo y PDF; los resultados y las muestras se suman en H8b;
-  - `sugerencias` (`proposal`) llega en H8b.
+  - en H8a referencia protocolo y PDF; los resultados, las muestras y la propuesta se suman en H8b (abajo).
 - **Permisos de estas tablas:** `lab_app` lee, inserta y modifica, pero no borra; `lab_purge` lee y borra.
 
 **Muestras y asignaciones (H8b, 03/12).**
@@ -372,6 +371,8 @@ Los nombres de este documento son conceptuales; en la base van en inglés y en s
 | `asignacion` | `result_assignment` | Índice único parcial: una sola asignación vigente por resultado. `elegido` y `operador` llegan en H9 |
 
 `review_case` suma referencias a resultado, muestra, mensaje y determinación, y la propuesta (`proposal_json`). Sus tipos se nombran en inglés (doc 06 §0); por ejemplo, `sin_asignar` se divide según la causa: `ProtocolNotFound`, `SeveralProtocols`, `TestNotRequested`…
+
+**H8c (03/12) no cambia tablas.** Los tipos nuevos (`SurnameMismatch`, `LdlCriteriaNotMet`, `CorrectedCalciumNotApplicable`, `CalculatedCriteriaUnverifiable`) son texto en `review_case.type`, y las sugerencias de protocolo (`sugerencias` de este doc) van dentro de `proposal_json`, cada una con sus motivos.
 
 **El estado de un resultado no se guarda: sale de los datos.**
 - **Asignado:** tiene una asignación vigente.

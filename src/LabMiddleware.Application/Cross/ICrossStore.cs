@@ -62,6 +62,12 @@ public interface ICrossStore
     /// <summary>Los protocolos existentes con esos números, en el mismo orden, con sus determinaciones y asignaciones.</summary>
     Task<IReadOnlyList<CandidateProtocol>> GetCandidateProtocolsAsync(IReadOnlyList<string> protocolNumbers, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Los números de todos los protocolos, para sugerir los parecidos (doc 06 §4). Son pocos: la purga (H12)
+    /// deja solo los de la ventana de retención.
+    /// </summary>
+    Task<IReadOnlyList<string>> GetProtocolNumbersAsync(CancellationToken cancellationToken);
+
     /// <summary>Asigna el resultado, cambia el estado de la determinación y abre o actualiza su caso, todo junto.</summary>
     Task AssignAsync(long resultId, AssignResult assignment, CancellationToken cancellationToken);
 }

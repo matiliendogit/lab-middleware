@@ -224,6 +224,10 @@ Se divide en tres partes (03/12), cada una con su rama y su merge (decisiones de
     - el `replay` de las 3 capturas reales con los 2 PDF de ejemplo: cero asignaciones.
   - **Ayudas de prueba:** `MessageEditor` y `BaseDocumentMessages` pasaron a `tests/Shared`.
 - **H8c. Sugerencias, apellido que no coincide y calculadas (LDL, calcio corregido).**
+  - **Resultado (03/12):** 571 pruebas en verde. Son nuevas:
+    - 45 de reglas puras en `Domain.Tests`: números parecidos, apellido, criterios de las calculadas (con los límites 150, 70 y 120, las unidades y la falta de la TG o la albúmina), orden de las sugerencias y las ramas nuevas del cruce;
+    - 8 de escenario contra la base: 3 (sugerencia), 4 (apellido, mock 06), 13 (TG 180 y después la LDL directa, preseleccionada), 15 (albúmina 4,2) y 20 (TG 150 y LDL 70), más la LDL calculada dentro del criterio.
+  - Sin migración: los tipos de caso nuevos y las sugerencias van en `review_case` (doc 03).
 - **Los escenarios 9, 10, 11 y 14 pasan a H9** (necesitan ediciones); el 21 a H12.
 - Agrupación, asignación solo exacta y única (D30), esperando protocolo, sin asignar con sugerencias, varios protocolos, dilución propuesta, duplicados, variantes, calculadas y LDL ([06](06-cruce-y-asignacion.md)).
 - **Pruebas:** los escenarios 1 a 20 de 08 §2.3, combinando los mocks del BS-200E y los PDF mock, en los dos órdenes de llegada (PDF antes y después de los mensajes). Además, `replay` de una captura de ReceptorLis (`datos-locales/`, prueba manual): todo debe quedar en "esperando protocolo" o "sin asignar", nada asignado por error.

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using LabMiddleware.Application.Orders;
+using LabMiddleware.Domain.Catalog;
 using LabMiddleware.Domain.Cross;
 using LabMiddleware.Domain.Protocols;
 using LabMiddleware.Domain.Samples;
@@ -206,18 +207,24 @@ public sealed class CrossWorker(ICrossStore store, CrossOptions options, TimePro
         {
             IReadOnlyList<CandidateProtocol> protocols = await store.GetCandidateProtocolsAsync(result.Identification.Protocols, cancellationToken);
             CrossDecision decision = CrossRules.Evaluate(result, catalogs.Tests, protocols, now, _awaitingTimeout);
-            await ApplyAsync(result, decision, cancellationToken);
+            await ApplyAsync(result, decision, catalogs, cancellationToken);
         }
     }
 
-    private async Task ApplyAsync(ResultToCross result, CrossDecision decision, CancellationToken cancellationToken)
+    private async Task ApplyAsync(ResultToCross result, CrossDecision decision, Catalogs catalogs, CancellationToken cancellationToken)
     {
         switch (decision)
         {
             case AwaitProtocol:
                 return;
             case OpenResultCase opened:
-                var reviewCase = new NewReviewCase(opened.Type, opened.Reason, ReceivedResultId: result.ResultId, Proposal: opened.Proposal);
+                CaseProposal proposal = opened.Proposal;
+                if (opened.Type == ReviewCaseType.ProtocolNotFound)
+                {
+                    proposal = proposal with { Suggestions = await SuggestSimilarProtocolsAsync(result, catalogs, cancellationToken) };
+                }
+
+                var reviewCase = new NewReviewCase(opened.Type, opened.Reason, ReceivedResultId: result.ResultId, Proposal: proposal);
                 await store.OpenCaseAsync(reviewCase, cancellationToken);
                 return;
             case AssignResult assignment:
@@ -226,6 +233,29 @@ public sealed class CrossWorker(ICrossStore store, CrossOptions options, TimePro
             default:
                 throw new InvalidOperationException($"Decisión del cruce desconocida: {decision.GetType().Name}.");
         }
+    }
+
+    /// <summary>
+    /// Doc 06 §4 y escenario 3: si el protocolo tipeado no aparece, se sugieren los protocolos con número parecido
+    /// (un dígito distinto, invertido, de más o de menos), con sus motivos. Nunca se aplican solos.
+    /// </summary>
+    private async Task<List<ProtocolSuggestion>> SuggestSimilarProtocolsAsync(ResultToCross result, Catalogs catalogs, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<string> allNumbers = await store.GetProtocolNumbersAsync(cancellationToken);
+
+        var similarNumbers = new List<string>();
+        foreach (string existing in allNumbers)
+        {
+            bool isSimilar = result.Identification.Protocols.Any(typed => ProtocolNumberSimilarity.AreSimilar(typed, existing));
+            if (isSimilar)
+            {
+                similarNumbers.Add(existing);
+            }
+        }
+
+        IReadOnlyList<CandidateProtocol> similarProtocols = await store.GetCandidateProtocolsAsync(similarNumbers, cancellationToken);
+        MappedTest? test = catalogs.Tests.Resolve(result.TestCode).Test;
+        return ProtocolSuggestions.Build(result, test, similarProtocols);
     }
 
     private static List<string> FindUnknownPracticeCodes(List<ExpandedDetermination> determinations)

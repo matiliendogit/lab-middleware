@@ -28,4 +28,10 @@ public static class ProtocolOrderJson
     {
         return JsonSerializer.Serialize(patient, Options);
     }
+
+    public static OrderPatient DeserializePatient(string json)
+    {
+        return JsonSerializer.Deserialize<OrderPatient>(json, Options)
+            ?? throw new InvalidOperationException("El paciente guardado está vacío.");
+    }
 }

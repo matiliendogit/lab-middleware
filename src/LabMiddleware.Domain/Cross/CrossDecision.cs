@@ -10,12 +10,14 @@ namespace LabMiddleware.Domain.Cross;
 /// <param name="SimilarTestCode">Un código mapeado que difiere solo en ceros a la izquierda (doc 09 §3.2).</param>
 /// <param name="ResultIds">Los resultados en juego, en un duplicado.</param>
 /// <param name="PreselectedResultId">El resultado que se propone elegir (D25, D33); null si no hay uno claro.</param>
+/// <param name="Suggestions">Protocolos con número parecido, ordenados y con sus motivos (doc 06 §4).</param>
 public sealed record CaseProposal(
     IReadOnlyList<string> ProtocolNumbers,
     string? PreselectedProtocolNumber = null,
     string? SimilarTestCode = null,
     IReadOnlyList<long>? ResultIds = null,
-    long? PreselectedResultId = null)
+    long? PreselectedResultId = null,
+    IReadOnlyList<ProtocolSuggestion>? Suggestions = null)
 {
     public static CaseProposal None { get; } = new([]);
 }

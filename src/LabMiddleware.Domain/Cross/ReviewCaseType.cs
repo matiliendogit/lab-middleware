@@ -54,6 +54,9 @@ public enum ReviewCaseType
     /// <summary>Sin asignar: el protocolo no pide esa determinación.</summary>
     TestNotRequested,
 
+    /// <summary>Sin asignar: el texto extra del PID-5 no coincide con el paciente del PDF (D24; doc 06 §2.5).</summary>
+    SurnameMismatch,
+
     // ---- Determinaciones (H8b) ----
 
     /// <summary>La determinación tiene más de un resultado (R18): el operador elige cuál va a la hoja.</summary>
@@ -61,4 +64,13 @@ public enum ReviewCaseType
 
     /// <summary>Resultado de una muestra con DIL 1/N: el factor está propuesto y falta confirmarlo (D25).</summary>
     DilutionToConfirm,
+
+    /// <summary>La LDL calculada no cumple el criterio del laboratorio: medir la directa (doc 06 §6bis).</summary>
+    LdlCriteriaNotMet,
+
+    /// <summary>El calcio corregido no aplica porque la albúmina es 4 o más (doc 06 §6bis).</summary>
+    CorrectedCalciumNotApplicable,
+
+    /// <summary>No se pudo verificar el criterio de una calculada: falta el otro valor o viene en otra unidad.</summary>
+    CalculatedCriteriaUnverifiable,
 }

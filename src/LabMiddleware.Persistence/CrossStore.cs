@@ -243,8 +243,11 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
             where !db.ReviewCases.Any(c => c.Status == ReviewCaseStatus.Open
                 && (c.ReceivedResultId == result.Id || c.DeviceSampleId == link.DeviceSampleId))
             orderby result.Id
-            select new { Result = result, MessageId = message.Id, message.ReceivedAt, message.Sha256 })
+            select new { Result = result, link.DeviceSampleId, MessageId = message.Id, message.ReceivedAt, message.Sha256 })
             .ToListAsync(cancellationToken);
+
+        List<long> sampleIds = rows.Select(row => row.DeviceSampleId).Distinct().ToList();
+        Dictionary<long, List<SampleValue>> valuesBySample = await ReadSampleValuesAsync(db, sampleIds, cancellationToken);
 
         var pending = new List<ResultToCross>();
         foreach (var row in rows)
@@ -256,10 +259,46 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
                 ToIdentification(row.Result),
                 HasParseIssues: row.Result.ParseIssues.Length > 0,
                 isRetransmission,
-                row.ReceivedAt));
+                row.ReceivedAt,
+                row.Result.ValueDecimal,
+                row.Result.Unit,
+                valuesBySample.GetValueOrDefault(row.DeviceSampleId, [])));
         }
 
         return pending;
+    }
+
+    public async Task<IReadOnlyList<string>> GetProtocolNumbersAsync(CancellationToken cancellationToken)
+    {
+        await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await db.Protocols.Select(p => p.Number).ToListAsync(cancellationToken);
+    }
+
+    /// <summary>Los valores de todos los resultados de esas muestras, para los criterios de las calculadas (doc 06 §6bis).</summary>
+    private static async Task<Dictionary<long, List<SampleValue>>> ReadSampleValuesAsync(
+        LabDbContext db, List<long> sampleIds, CancellationToken cancellationToken)
+    {
+        var rows = await (
+            from link in db.SampleResults
+            join result in db.ReceivedResults on link.ReceivedResultId equals result.Id
+            where sampleIds.Contains(link.DeviceSampleId)
+            orderby result.Id
+            select new { link.DeviceSampleId, result.TestCode, result.ValueDecimal, result.Unit })
+            .ToListAsync(cancellationToken);
+
+        var valuesBySample = new Dictionary<long, List<SampleValue>>();
+        foreach (var row in rows)
+        {
+            if (!valuesBySample.TryGetValue(row.DeviceSampleId, out List<SampleValue>? values))
+            {
+                values = [];
+                valuesBySample[row.DeviceSampleId] = values;
+            }
+
+            values.Add(new SampleValue(row.TestCode, row.ValueDecimal, row.Unit));
+        }
+
+        return valuesBySample;
     }
 
     public async Task<IReadOnlyList<CandidateProtocol>> GetCandidateProtocolsAsync(IReadOnlyList<string> protocolNumbers, CancellationToken cancellationToken)
@@ -282,7 +321,7 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
             join result in db.ReceivedResults on assignment.ReceivedResultId equals result.Id
             where assignment.IsCurrent && determinationIds.Contains(assignment.ProtocolDeterminationId)
             orderby assignment.Id
-            select new { assignment.ProtocolDeterminationId, assignment.ReceivedResultId, result.DilutionText })
+            select new { assignment.ProtocolDeterminationId, assignment.ReceivedResultId, result.DilutionText, result.TestCode })
             .ToListAsync(cancellationToken);
 
         // En el orden del PID-5: así la propuesta muestra los protocolos como se tipearon.
@@ -300,12 +339,13 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
             {
                 List<AssignedResult> results = assigned
                     .Where(a => a.ProtocolDeterminationId == determination.Id)
-                    .Select(a => new AssignedResult(a.ReceivedResultId, IsManualDilution: a.DilutionText is not null))
+                    .Select(a => new AssignedResult(a.ReceivedResultId, IsManualDilution: a.DilutionText is not null, a.TestCode))
                     .ToList();
                 determinations.Add(new CandidateDetermination(determination.Id, determination.PracticeCode, determination.PanelItem, determination.State, results));
             }
 
-            candidates.Add(new CandidateProtocol(protocol.Id, protocol.Number, determinations));
+            string patientName = ProtocolOrderJson.DeserializePatient(protocol.PatientJson).Name;
+            candidates.Add(new CandidateProtocol(protocol.Id, protocol.Number, patientName, determinations));
         }
 
         return candidates;
@@ -347,17 +387,17 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
 
     /// <summary>
     /// Un caso por determinación y tipo. Si ya estaba abierto (llega un tercer resultado), se actualiza su propuesta.
-    /// Un duplicado reemplaza a una "dilución a confirmar" de la misma determinación: el duplicado ya muestra los dos
-    /// resultados con la dilución preseleccionada (doc 06 §6.2).
+    /// Un duplicado reemplaza a los otros casos abiertos de la misma determinación (dilución a confirmar, criterio de
+    /// la LDL): el duplicado ya muestra todos los resultados con la preselección que corresponde (doc 06 §6.2, §6bis).
     /// </summary>
     private static async Task OpenOrUpdateDeterminationCaseAsync(
         LabDbContext db, long determinationId, DeterminationCase determinationCase, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (determinationCase.Type == ReviewCaseType.Duplicate)
         {
-            string dilutionType = ReviewCaseType.DilutionToConfirm.ToString();
+            string duplicateType = ReviewCaseType.Duplicate.ToString();
             await db.ReviewCases
-                .Where(c => c.ProtocolDeterminationId == determinationId && c.Type == dilutionType && c.Status == ReviewCaseStatus.Open)
+                .Where(c => c.ProtocolDeterminationId == determinationId && c.Type != duplicateType && c.Status == ReviewCaseStatus.Open)
                 .ExecuteUpdateAsync(
                     update => update
                         .SetProperty(c => c.Status, ReviewCaseStatus.Superseded)

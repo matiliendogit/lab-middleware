@@ -55,14 +55,21 @@ public static class CrossRules
 
         CandidateProtocol protocol = protocols[0];
 
-        // 6. Variante desactivada (D22): se guarda y no se asigna sola.
+        // 6. El apellido tipeado no coincide con el paciente del PDF (D24; doc 06 §2.5): no se asigna solo.
+        if (PatientNameMatcher.Contradicts(result.Identification.ExtraText, protocol.PatientName))
+        {
+            string reason = $"El texto \"{result.Identification.ExtraText}\" no coincide con el paciente del protocolo {protocol.Number}.";
+            return Case(ReviewCaseType.SurnameMismatch, reason, new CaseProposal([protocol.Number], protocol.Number));
+        }
+
+        // 7. Variante desactivada (D22): se guarda y no se asigna sola.
         if (!resolution.Test.IsActive)
         {
             string reason = $"La variante {resolution.Test.Variant} de {resolution.Test.TestName} está desactivada.";
             return Case(ReviewCaseType.InactiveVariant, reason, new CaseProposal([protocol.Number], protocol.Number));
         }
 
-        // 7. La determinación tiene que estar pedida, sola o dentro de un panel.
+        // 8. La determinación tiene que estar pedida, sola o dentro de un panel.
         CandidateDetermination? determination = FindDetermination(protocol, resolution.Test);
         if (determination is null)
         {
@@ -70,7 +77,7 @@ public static class CrossRules
             return Case(ReviewCaseType.TestNotRequested, reason, new CaseProposal([protocol.Number]));
         }
 
-        return AssignTo(determination, result);
+        return AssignTo(determination, result, resolution.Test, tests);
     }
 
     private static CrossDecision AwaitOrGiveUp(ResultToCross result, IReadOnlyList<string> numbers, DateTimeOffset now, TimeSpan awaitingTimeout)
@@ -106,14 +113,14 @@ public static class CrossRules
     /// Asigna. Si la determinación ya tenía resultados, es un duplicado (R18): se conservan todos y el operador elige.
     /// Si el resultado viene de una dilución manual, el factor se confirma (D25).
     /// </summary>
-    private static AssignResult AssignTo(CandidateDetermination determination, ResultToCross result)
+    private static AssignResult AssignTo(CandidateDetermination determination, ResultToCross result, MappedTest test, TestCatalog tests)
     {
         bool isManualDilution = result.Identification.DilutionText is not null;
 
         if (determination.AssignedResults.Count > 0)
         {
-            var allResults = new List<AssignedResult>(determination.AssignedResults) { new(result.ResultId, isManualDilution) };
-            var proposal = new CaseProposal([], ResultIds: ResultIdsOf(allResults), PreselectedResultId: PreselectFromDuplicates(allResults));
+            var allResults = new List<AssignedResult>(determination.AssignedResults) { new(result.ResultId, isManualDilution, result.TestCode) };
+            var proposal = new CaseProposal([], ResultIds: ResultIdsOf(allResults), PreselectedResultId: PreselectFromDuplicates(allResults, tests));
             var duplicate = new DeterminationCase(ReviewCaseType.Duplicate, "La determinación tiene más de un resultado.", proposal);
             return new AssignResult(determination.Id, ExactUniqueRule, DeterminationState.InReview, duplicate);
         }
@@ -126,14 +133,33 @@ public static class CrossRules
             return new AssignResult(determination.Id, ExactUniqueRule, DeterminationState.InReview, dilution);
         }
 
+        // D23: una calculada por el equipo se usa, pero si no cumple el criterio del laboratorio queda en revisión.
+        DeterminationCase? calculatedCase = CalculatedTestRules.Check(test, result, tests);
+        if (calculatedCase is not null)
+        {
+            return new AssignResult(determination.Id, ExactUniqueRule, DeterminationState.InReview, calculatedCase);
+        }
+
         return new AssignResult(determination.Id, ExactUniqueRule, DeterminationState.Received, Case: null);
     }
 
     /// <summary>
-    /// D25 y D33: si entre los resultados hay una sola dilución manual, se propone esa. Si no hay ninguna, o hay
-    /// varias, no se propone ninguno: puede ser una dilución automática del equipo y no se adivina.
+    /// D25 y D33: si entre los resultados hay una sola dilución manual, se propone esa. Si no, y hay una sola medida
+    /// entre calculadas (la LDL directa contra la calculada, doc 06 §6bis), se propone la medida. Si no, ninguno:
+    /// puede ser una dilución automática del equipo y no se adivina.
     /// </summary>
-    private static long? PreselectFromDuplicates(List<AssignedResult> results)
+    private static long? PreselectFromDuplicates(List<AssignedResult> results, TestCatalog tests)
+    {
+        long? dilutedChoice = SingleManualDilution(results);
+        if (dilutedChoice is not null)
+        {
+            return dilutedChoice;
+        }
+
+        return SingleMeasuredAmongCalculated(results, tests);
+    }
+
+    private static long? SingleManualDilution(List<AssignedResult> results)
     {
         long? diluted = null;
         int dilutedCount = 0;
@@ -147,6 +173,28 @@ public static class CrossRules
         }
 
         return dilutedCount == 1 ? diluted : null;
+    }
+
+    private static long? SingleMeasuredAmongCalculated(List<AssignedResult> results, TestCatalog tests)
+    {
+        long? measured = null;
+        int measuredCount = 0;
+        int calculatedCount = 0;
+        foreach (AssignedResult assigned in results)
+        {
+            TestKind? kind = tests.Resolve(assigned.TestCode).Test?.Kind;
+            if (kind == TestKind.Measured)
+            {
+                measured = assigned.ResultId;
+                measuredCount++;
+            }
+            else if (kind == TestKind.CalculatedByDevice)
+            {
+                calculatedCount++;
+            }
+        }
+
+        return measuredCount == 1 && calculatedCount > 0 ? measured : null;
     }
 
     private static List<long> ResultIdsOf(List<AssignedResult> results)
