@@ -148,6 +148,87 @@ namespace LabMiddleware.Persistence.Migrations
                     b.ToTable("lis_practice_item", (string)null);
                 });
 
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.PdfDocument", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("CopyPath")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("copy_path");
+
+                    b.Property<DateTimeOffset>("DetectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("detected_at");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("file_name");
+
+                    b.Property<DateTimeOffset>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("OrderJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("order_json");
+
+                    b.Property<string>("OriginalPath")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("original_path");
+
+                    b.Property<string>("ProtocolNumber")
+                        .HasColumnType("text")
+                        .HasColumnName("protocol_number");
+
+                    b.Property<string>("RejectionDetail")
+                        .HasColumnType("text")
+                        .HasColumnName("rejection_detail");
+
+                    b.PrimitiveCollection<string[]>("RejectionReasons")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("rejection_reasons");
+
+                    b.Property<byte[]>("Sha256")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("sha256");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.PrimitiveCollection<string[]>("Warnings")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("warnings");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pdf_document");
+
+                    b.HasIndex("ProtocolNumber")
+                        .HasDatabaseName("ix_pdf_document_protocol_number");
+
+                    b.HasIndex("Sha256")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pdf_document_sha256");
+
+                    b.ToTable("pdf_document", (string)null);
+                });
+
             modelBuilder.Entity("LabMiddleware.Persistence.Entities.RawMessage", b =>
                 {
                     b.Property<long>("Id")

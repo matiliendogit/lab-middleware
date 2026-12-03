@@ -3,7 +3,7 @@ using UglyToad.PdfPig.Core;
 using UglyToad.PdfPig.Fonts.Standard14Fonts;
 using UglyToad.PdfPig.Writer;
 
-namespace LabMiddleware.Orders.Pdf.Tests.TestData;
+namespace LabMiddleware.TestSupport;
 
 /// <summary>
 /// Genera el PDF de un <see cref="MockProtocol"/> imitando los ejemplos del LIS (doc 05 §2): A4, letra de 8 puntos,

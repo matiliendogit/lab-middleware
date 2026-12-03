@@ -1,7 +1,9 @@
 using LabMiddleware.Application.Ingestion;
+using LabMiddleware.Application.Orders;
 using LabMiddleware.Host.Receiving;
 using LabMiddleware.Instruments.Bs200e.Ingestion;
 using LabMiddleware.Instruments.Bs200e.Receiving;
+using LabMiddleware.Orders.Pdf.Ingestion;
 using LabMiddleware.Persistence;
 
 const string ConnectionStringName = "LabMiddleware";
@@ -30,6 +32,16 @@ builder.Services.AddDbContextFactory<LabDbContext>(options => LabDbContextOption
 builder.Services.AddSingleton<IReceivedMessageStore, ReceivedMessageStore>();
 builder.Services.AddSingleton<Bs200eJournalIngestion>();
 builder.Services.AddHostedService<Bs200eIngestionService>();
+
+// Protocolos (H7b): lee los PDF de la carpeta compartida, guarda una copia local y los guarda en la base.
+PdfFolderOptions pdfFolderOptions =
+    builder.Configuration.GetSection(PdfFolderOptions.SectionName).Get<PdfFolderOptions>()
+    ?? throw new InvalidOperationException($"Falta la sección {PdfFolderOptions.SectionName} en appsettings.");
+
+builder.Services.AddSingleton(pdfFolderOptions);
+builder.Services.AddSingleton<IReceivedPdfStore, ReceivedPdfStore>();
+builder.Services.AddSingleton<PdfFolderPoller>();
+builder.Services.AddHostedService<PdfFolderService>();
 
 var app = builder.Build();
 
