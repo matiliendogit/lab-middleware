@@ -38,15 +38,23 @@ Una determinación que ninguna prueba del mapeo produce queda `NotDoneByThisDevi
    3. código sin mapeo → sin asignar, con la sugerencia de ceros;
    4. sin ningún protocolo → espera; a las 2 h, sin asignar;
    5. varios protocolos (D26) → sin asignar, con propuesta y preselección solo si uno solo pide la prueba;
-   6. variante inactiva (D22) → sin asignar;
-   7. determinación no pedida → sin asignar;
-   8. la determinación ya tenía resultado → se asigna igual y abre un caso `Duplicate`. Si entre los resultados hay una sola dilución manual, va preseleccionada (D25, D33); si no, ninguno. Si el caso ya estaba abierto, se suma el resultado;
-   9. dilución manual sola → se asigna y queda "dilución a confirmar";
-   10. si no → asignación automática (D30).
+   6. apellido que no coincide con el paciente del PDF (H8c) → sin asignar `SurnameMismatch`, con el protocolo preseleccionado;
+   7. variante inactiva (D22) → sin asignar;
+   8. determinación no pedida → sin asignar;
+   9. la determinación ya tenía resultado → se asigna igual y abre un caso `Duplicate`. Preselección (D25, D33, §6bis): la única dilución manual; si no hay, la única medida entre calculadas (la LDL directa contra la calculada); si no, ninguna. Si el caso ya estaba abierto, se suma el resultado;
+   10. dilución manual sola → se asigna y queda "dilución a confirmar";
+   11. calculada por el equipo que no cumple el criterio (H8c, §6bis) → se asigna y queda en revisión;
+   12. si no → asignación automática (D30).
 
-Los pasos 8 y 9 dejan la determinación en revisión, así que en la hoja figura como pendiente.
+Los pasos 9, 10 y 11 dejan la determinación en revisión, así que en la hoja figura como pendiente.
 
-**Cuándo un caso se vuelve a evaluar solo.** Si después de un "protocolo no encontrado" o de un "varios protocolos" aparece uno de esos protocolos, el sistema cierra el caso (`Superseded`) y vuelve a cruzar el resultado. Así el orden de llegada no importa (R16). Los casos que ya tocó un operador no los cambia. Un duplicado reemplaza a una "dilución a confirmar" de la misma determinación.
+**Cuándo un caso se vuelve a evaluar solo.** Si después de un "protocolo no encontrado" o de un "varios protocolos" aparece uno de esos protocolos, el sistema cierra el caso (`Superseded`) y vuelve a cruzar el resultado. Así el orden de llegada no importa (R16). Los casos que ya tocó un operador no los cambia. Un duplicado reemplaza a los otros casos abiertos de la misma determinación ("dilución a confirmar", criterio de la LDL), porque ya muestra todos los resultados.
+
+**H8c, sugerencias, apellido y calculadas (03/12).**
+- **Sugerencias (§4):** un "protocolo no encontrado" lleva los protocolos con número parecido (`ProtocolNumberSimilarity`: un dígito distinto, dos vecinos invertidos, uno de más o de menos). Van ordenados sin pesos: primero el que coincide en apellido, después el que pide la prueba y no tiene resultado, y el resto por número. Cada una con sus motivos. Nunca se aplican solas.
+- **Apellido (§2.5):** `PatientNameMatcher`, con la regla de arriba. Las palabras del nombre del PDF se separan por espacio, coma o punto.
+- **Calculadas (§6bis):** `CalculatedTestRules`, con los criterios como constantes [Lab]. Se miran los valores de la misma muestra, de cualquier variante. Solo se comparan en mg/dL (lípidos) y g/dL (albúmina): con otra unidad, o si falta la TG o la albúmina, el caso es "no se pudo verificar" (`CalculatedCriteriaUnverifiable`), porque las unidades del equipo no se conocen todas (P-D4) [Propuesta].
+- Si la calculada llega antes que la TG o la albúmina, en otra vuelta del cruce, queda "no se pudo verificar". El operador lo resuelve en H9.
 
 ## 1. Piezas
 
