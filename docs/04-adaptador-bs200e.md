@@ -9,9 +9,9 @@ Implementa el contrato de adaptador de [02](02-arquitectura-general.md) §3.1 pa
 | Rol | El middleware escucha; el equipo (su PC) se conecta como cliente. | [Hecho] |
 | Puerto | Configurable por equipo; hoy 5150. | R1 |
 | IP autorizadas | Lista por equipo; hoy 172.16.0.113 (y 127.0.0.1 para pruebas locales). Una conexión de otra IP se cierra en el acto y se registra. | R1, [Hecho] |
-| Inactividad | Sin tiempo de espera de lectura. Se activa *keepalive* de TCP del sistema operativo solo para detectar conexiones muertas, sin cerrar por silencio. | R2 [Propuesta para keepalive] |
+| Inactividad | Sin tiempo de espera de lectura. Se activa *keepalive* de TCP del sistema operativo solo para detectar conexiones muertas, sin cerrar por silencio (desde H4a: primera pregunta a los 5 min sin tráfico, después cada 30 s). | R2 [Propuesta para keepalive] |
 | Reconexión | Se acepta una conexión nueva en cualquier momento. Si llega una nueva con otra abierta del mismo equipo, se mantiene la nueva y la vieja se cierra con motivo "reemplazada". | R3 [Propuesta] |
-| Registro | Cada apertura y cierre, con motivo, en `conexion`. | R3 |
+| Registro | Cada apertura y cierre, con motivo, en `conexion`. Desde H4a, en el registro técnico (`ILogger`); la tabla `conexion` llega en H5. Motivos: cierre remoto, reemplazada, apagado del servicio, error. | R3 |
 | Estado | Conectado desde, último mensaje, mensajes del día. "Sin mensajes" no es falla. | R4, R36 |
 
 **[Supuesto]** que el equipo usa una sola conexión por sesión, como se vio **[Hecho]**. Si abriera varias simultáneas, el diseño las acepta igual (cada una tiene su búfer).
@@ -42,10 +42,14 @@ stateDiagram-v2
 
 ### 2.2 Diario
 
-- Archivo de solo agregado por día y por equipo, en disco local del host.
-- Cada registro: momento de llegada (reloj host, ms), id de conexión, IP remota, longitud y bytes exactos.
-- Se fuerza la escritura a disco (equivalente a `fsync`) **antes** del ACK (R8, R12). En ReceptorLis 2.1 esto llevó casi todo el tiempo de respuesta (22 a 38 ms en total) **[Hecho]**: es aceptable.
-- Si la escritura falla, **no se responde ACK** (R12) y se registra el error. Qué hace el equipo sin ACK es **[Pendiente]** P8.
+- Archivo de solo agregado por día y por equipo, en disco local del host: `{carpeta}/BS-200E/AAAA-MM-DD.jsonl`, por día **calendario** del host. La purga por jornada (H12) borra un archivo cuando todo su contenido venció, así que el diario puede durar hasta 7 h más que la interpretación (lo que el doc 03 §6 hasta sugiere).
+- Cada registro: momento de llegada (reloj host, ms, con zona), id de conexión, IP y puerto remotos, tipo (mensaje o fragmento con su motivo) y bytes exactos. La longitud sale de los bytes.
+- **Formato (decisión de MATI, 02/12): JSON Lines**, una línea por registro, con los bytes en base64. Se abre con cualquier editor y una línea cortada no es JSON válido.
+- **Posición** de un registro = byte donde empieza su línea. Con el nombre del archivo es la clave de idempotencia de H5 (`mensaje_crudo.diario_archivo`, `diario_posicion`).
+- **Línea cortada por un apagón:** al reabrir el archivo, si no termina en salto de línea se agrega uno, para que el registro siguiente no se mezcle. El lector cuenta las líneas ilegibles y no las oculta.
+- Se fuerza la escritura a disco (equivalente a `fsync`) **antes** del ACK (R8, R12). En ReceptorLis 2.1 esto llevó casi todo el tiempo de respuesta (22 a 38 ms en total) **[Hecho]**: es aceptable. En la PC de desarrollo, el 02/12: 12 mensajes con su ACK en 103 ms en total.
+- Si la escritura falla, **no se responde ACK** (R12), se registra el error y la conexión sigue abierta. Qué hace el equipo sin ACK es **[Pendiente]** P8.
+- Implementado en H4a: `MessageJournal` y `JournalReader` (`LabMiddleware.Instruments.Bs200e/Journal`); el receptor en `Receiving/Bs200eTcpReceiver`. La carpeta va en `Bs200e:JournalFolder` de appsettings (D29); si es relativa, se toma desde la carpeta del programa.
 
 ## 3. ACK
 

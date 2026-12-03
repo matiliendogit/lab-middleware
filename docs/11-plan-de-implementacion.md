@@ -65,7 +65,7 @@ lab-middleware/
 │  │                                 interpretación, reglas de cruce. Sin dependencias externas.
 │  ├─ LabMiddleware.Application/     casos de uso y puertos (interfaces): contrato común de
 │  │                                 adaptador IInstrumentAdapter (02 §3.1), IResultSink,
-│  │                                 IOrderSource, acceso a datos, IClock
+│  │                                 IOrderSource, acceso a datos (el reloj es TimeProvider de .NET)
 │  ├─ LabMiddleware.Instruments.Bs200e/         marco MLLP, ACK, parser HL7, lector de PID-5 y
 │  │                                 diario de solo agregado con escritura forzada a disco
 │  ├─ LabMiddleware.Orders.Pdf/      lector de protocolos (PdfPig) y sondeo de carpeta
@@ -127,8 +127,13 @@ Los mocks ya están en el repositorio y `datos-locales/` se rearma desde Drive (
 - **Terminado cuando:** las pruebas pasan con cultura invariante y `es-AR`.
 
 ### H4. Receptor TCP, diario y herramienta `Bs200eSim`
-- Servidor TCP con puerto y lista de IP configurables (R1 a R3). Diario con escritura forzada antes del ACK (R8, R12). Registro de conexiones.
-- Herramienta de consola `tools/Bs200eSim`, que se conecta como el equipo:
+Se divide en dos partes (02/12), cada una con su rama y su merge:
+
+**H4a. Receptor y diario.** Servidor TCP con puerto y lista de IP configurables (R1 a R3). Diario con escritura forzada antes del ACK (R8, R12), en JSON Lines (decisión de MATI; formato en doc 04 §2.2). Registro de conexiones con `ILogger` (la tabla `conexion` llega en H5). El reloj es `TimeProvider` de .NET (decisión de MATI). El Host lo arranca como servicio en segundo plano con la sección `Bs200e` de appsettings.
+- **Pruebas H4a:** receptor real en un puerto libre: 12 ACK en orden para el mock 01 y el diario con exactamente esos bytes; mensaje byte por byte; basura antes del marco; `ADT^A01` sin ACK; IP no autorizada cerrada sin guardar nada; conexión sin tráfico que sigue abierta; diario que falla sin ACK; conexión nueva que reemplaza a la vieja; marco sin cerrar guardado como pedazo. **DatosLocales:** los 4 mensajes del anexo A reciben ACK idénticos al anexo B.
+- **Terminado cuando:** pasan esas pruebas y el Host, con la configuración del repositorio, recibe y confirma un mock por TCP.
+
+**H4b. `Bs200eSim`.** Herramienta de consola `tools/Bs200eSim`, que se conecta como el equipo:
 
 | Comando | Qué hace |
 |---|---|
@@ -140,8 +145,8 @@ Los mocks ya están en el repositorio y `datos-locales/` se rearma desde Drive (
   Opciones comunes: `--host`, `--port`, `--split N` (partir cada mensaje en lecturas de N bytes), `--concat` (pegar mensajes), `--delay ms`, `--no-ack-wait`, `--drop-after N` (cortar la conexión).
 
 - **[Hecho] formato de `crudo_*.bin` (verificado el 02/12):** es la concatenación de lo recibido, con el marco y sin encabezados propios de ReceptorLis. `crudo_20261128_172.16.0.113.bin` pesa 1178 bytes = 297 + 289 + 297 + 295, sin bytes fuera de marco, y cada mensaje coincide campo por campo con el anexo A salvo `PID-5` y `OBR-2` (§1.2). `replay` igual separa por el marco e ignora lo que esté afuera.
-- **Pruebas:** `send` de los 4 mensajes recibe 4 ACK; el diario contiene exactamente esos bytes; una IP no autorizada se rechaza; la conexión sin tráfico no se cierra; `anonymize` mantiene el tamaño de cada mensaje y la cantidad de separadores; `replay` de `anexoA_sesion_completa.bin` manda 4 mensajes.
-- **Terminado cuando:** con la herramienta en la misma PC, el ACK sale en menos de 40 ms (referencia de la base), los bytes del diario son idénticos a los fixtures, y un `crudo_*.bin` real de ReceptorLis se reenvía completo.
+- **Pruebas H4b** (proyecto `tests/Bs200eSim.Tests`): `anonymize` mantiene el tamaño de cada mensaje y la cantidad de separadores, y solo cambia `PID-5` y `OBR-2`; lectura de opciones; `send` del mock 01 contra un receptor real recibe 12 ACK, también con `--split` y `--concat`; `--drop-after`; `replay` de `anexoA_sesion_completa.bin` manda 4 mensajes.
+- **Terminado cuando (todo H4):** con la herramienta en la misma PC, el ACK sale en menos de 40 ms (referencia de la base), los bytes del diario son idénticos a los fixtures, y un `crudo_*.bin` real de ReceptorLis se reenvía completo.
 
 ### H5. Base de datos e ingesta
 - Esquema de [03](03-modelo-de-datos.md) con migraciones. Roles: aplicación sin `UPDATE`/`DELETE` sobre tablas inmutables; purga con otro rol.
