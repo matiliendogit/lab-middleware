@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Text;
-using LabMiddleware.Instruments.Bs200e.Framing;
+using LabMiddleware.Instruments.Bs200e.Parsing;
 
 namespace LabMiddleware.Instruments.Bs200e.Acknowledgement;
 
@@ -23,14 +22,15 @@ public sealed record MshHeader(
     string MessageControlId,
     string ResultType)
 {
-    private const string SegmentName = "MSH";
     private const string ResultMessageType = "ORU^R01";
-    private const char FieldSeparator = '|';
+
+    /// <summary>R10: MSH-9 = ORU^R01, mensaje de resultados.</summary>
+    public bool IsResultMessage => MessageType == ResultMessageType;
 
     /// <summary>
     /// R10: solo se responde a mensajes de resultados. Doc 04 §3: sin MSH-10 no hay con qué armar el ACK.
     /// </summary>
-    public bool ShouldAcknowledge => MessageType == ResultMessageType && MessageControlId.Length > 0;
+    public bool ShouldAcknowledge => IsResultMessage && MessageControlId.Length > 0;
 
     /// <summary>
     /// Lee el MSH de un mensaje con su marco. Devuelve <c>false</c> si el mensaje no empieza con un segmento MSH.
@@ -40,64 +40,32 @@ public sealed record MshHeader(
     {
         header = null;
 
-        string? firstSegment = ReadFirstSegment(framedMessage);
-        if (firstSegment is null)
+        string[] segmentTexts = MessageText.ReadSegments(framedMessage);
+        if (segmentTexts.Length == 0)
         {
             return false;
         }
 
-        string[] fields = firstSegment.Split(FieldSeparator);
-        if (fields[0] != SegmentName)
+        string firstSegmentText = segmentTexts[0];
+        char? fieldSeparator = Hl7Segment.ReadFieldSeparator(firstSegmentText);
+        if (fieldSeparator is null)
         {
             return false;
         }
 
-        header = new MshHeader(
-            SendingApplication: GetField(fields, 3),
-            SendingFacility: GetField(fields, 4),
-            DeviceTimestampText: GetField(fields, 7),
-            MessageType: GetField(fields, 9),
-            MessageControlId: GetField(fields, 10),
-            ResultType: GetField(fields, 16));
+        header = FromSegment(Hl7Segment.Parse(firstSegmentText, fieldSeparator.Value));
         return true;
     }
 
-    /// <summary>
-    /// Devuelve el primer segmento, sin el &lt;VT&gt; inicial ni el &lt;CR&gt; que lo cierra, o <c>null</c> si no hay.
-    /// </summary>
-    private static string? ReadFirstSegment(byte[] framedMessage)
+    /// <summary>Arma el encabezado a partir de un segmento MSH ya separado en campos.</summary>
+    public static MshHeader FromSegment(Hl7Segment msh)
     {
-        bool startsWithFrame = framedMessage.Length > 0 && framedMessage[0] == MllpBytes.VerticalTab;
-        if (!startsWithFrame)
-        {
-            return null;
-        }
-
-        const int FirstByteAfterFrameStart = 1;
-        int segmentEnd = Array.IndexOf(framedMessage, MllpBytes.CarriageReturn, FirstByteAfterFrameStart);
-        if (segmentEnd < 0)
-        {
-            return null;
-        }
-
-        int segmentLength = segmentEnd - FirstByteAfterFrameStart;
-
-        // R6: el equipo codifica en ISO 8859-1.
-        return Encoding.Latin1.GetString(framedMessage, FirstByteAfterFrameStart, segmentLength);
-    }
-
-    /// <summary>
-    /// Devuelve el campo MSH-N. Rareza de HL7: en el MSH, el propio '|' es MSH-1, así que al separar
-    /// por '|' la posición 0 es "MSH", la 1 es MSH-2 y, en general, MSH-N queda en la posición N-1.
-    /// </summary>
-    private static string GetField(string[] fields, int fieldNumber)
-    {
-        int position = fieldNumber - 1;
-        if (position < fields.Length)
-        {
-            return fields[position];
-        }
-
-        return string.Empty;
+        return new MshHeader(
+            SendingApplication: msh.GetField(3),
+            SendingFacility: msh.GetField(4),
+            DeviceTimestampText: msh.GetField(7),
+            MessageType: msh.GetField(9),
+            MessageControlId: msh.GetField(10),
+            ResultType: msh.GetField(16));
     }
 }

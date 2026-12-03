@@ -103,11 +103,12 @@ Actualizado el 30/11. `PID-5` se conserva siempre completo y se descompone así:
 | 1 | Quitar espacios a la izquierda. Si no empieza con dígito: sin protocolo, revisión. | R19, R20 |
 | 2 | **Protocolo base** = dígitos iniciales. Puede seguir espacio, letra o `/`. | R19, **[Hecho]** en la lista de rutina |
 | 3 | **Varios protocolos:** si a los dígitos les sigue `/` y más dígitos, cada sufijo **reemplaza tantos dígitos finales del número base como dígitos tenga**: `167604/5` → 167605; `167599/600` → 167600; `167609/10` → 167610. Se repite por cada barra (hasta 3 protocolos es lo habitual; con más de 3, aviso). **Es ambiguo, y va a revisión sin expandir, si:** el número obtenido no es mayor que el anterior (`167609/5` daría 167605, ¿o se quiso 167615?), el sufijo es más largo que el número base, o hay más de una lectura posible. El operador confirma. | D26, Q22 **[Lab]** |
-| 4 | **Dilución:** buscar en el resto `DIL 1/N` (siempre así **[Lab]**, Q21; se toleran mayúsculas o minúsculas y espacios de más). El factor propuesto es N. Si aparece `DIL` con otra forma, se marca "dilución sin factor" y va a revisión. | D25 |
+| 4 | **Dilución:** buscar en el resto `DIL 1/N` (siempre así **[Lab]**, Q21; se toleran mayúsculas o minúsculas y espacios de más). **[Decisión] (MATI, 02/12):** los espacios son opcionales (`DIL1/5`, `dil 1 / 5`) y N tiene que ser 2 o más (`DIL 1/1` no diluye). El factor propuesto es N. Si aparece `DIL` con otra forma (`dil 1:5`, `DIL` solo, `DIL 1/0`), se marca "dilución sin factor" y va a revisión. Un apellido que empieza con DIL (`DILLON`) no cuenta. | D25 |
 | 5 | Lo que queda es **texto extra** (apellido, iniciales, habitación). Se muestra y se usa como señal en el cruce. | R19, R32 |
 
 **Ambigüedad entre `/` de protocolo y `/` de dilución.** `167604/5` (barra pegada al número) es varios protocolos; `167604 DIL 1/5` (barra después de `DIL 1`) es dilución. La regla 3 solo mira la barra pegada a los dígitos iniciales, y la regla 4 solo la que sigue a `DIL`. Un caso como `167604 1/5` sin `DIL` no es ninguno de los dos: va a revisión.
 
+- **Dónde vive (decisión de MATI, 02/12):** en `LabMiddleware.Domain` (`Samples/ProtocolNumberParser`), no en el adaptador, porque es una convención del laboratorio y sirve para cualquier equipo. El adaptador entrega `PID-5` tal como llegó. Si varios protocolos son ambiguos, queda solo el número base. Con más de 3 protocolos se expanden igual, con aviso.
 - **[Pendiente]** P2: tildes y ñ en el texto extra. No afectan los dígitos.
 - Riesgo: un número pegado en el texto extra (habitación sin `H`) se tomaría como parte del protocolo. Se mitiga en el cruce: un número que no existe como protocolo no se asigna.
 
@@ -115,13 +116,15 @@ Actualizado el 30/11. `PID-5` se conserva siempre completo y se descompone así:
 
 - `obx5_texto` siempre, tal como llegó.
 - Si `OBX-2` = `NM`: convertir con punto decimal fijo y cultura invariante a decimal exacto (R24). Si falla la conversión: valor numérico nulo y revisión.
-- Si `OBX-2` = `ST`: solo texto (R26). **[Pendiente]** no observado.
+- Si `OBX-2` = `ST`: solo texto, sin revisión (R26). **[Pendiente]** no observado.
+- Si `OBX-2` es otro valor: solo texto y revisión.
 - Redondeo para mostrar: en la interpretación, no en el parseo (R25).
+- Implementado en H3: `Bs200eMessageParser` (`LabMiddleware.Instruments.Bs200e/Parsing`). Lo que no entiende no lo descarta ni tira error: devuelve el resultado con sus problemas (`ParseIssue`) o el mensaje como no interpretable con su motivo, para revisión.
 
 ### 4.3 Horas (R28, R29)
 
 - `recibido_en`: reloj host con ms.
-- `MSH-7`, `OBR-7`, `OBX-14`: se guardan como texto, sin convertir, y además parseadas como "hora local del equipo" sin zona.
+- `MSH-7`, `OBR-7`, `OBX-14`: se guardan como texto, sin convertir. `MSH-7` y `OBR-7` además se convierten como "hora local del equipo" sin zona; `OBX-14` queda solo como texto, porque es igual a `OBR-7` (base §6). Una hora vacía queda nula (R7); una que vino y no es válida, nula y a revisión.
 - Desfase = `recibido_en` − `MSH-7`, en segundos, por mensaje. El 28/11 fue ~22 s **[Hecho]**.
 - Nunca se ordena ni se calcula demora mezclando relojes sin aplicar el desfase (R29). La interfaz ordena por `recibido_en`.
 
