@@ -11,7 +11,7 @@ Implementa el contrato de adaptador de [02](02-arquitectura-general.md) §3.1 pa
 | IP autorizadas | Lista por equipo; hoy 172.16.0.113 (y 127.0.0.1 para pruebas locales). Una conexión de otra IP se cierra en el acto y se registra. | R1, [Hecho] |
 | Inactividad | Sin tiempo de espera de lectura. Se activa *keepalive* de TCP del sistema operativo solo para detectar conexiones muertas, sin cerrar por silencio (desde H4a: primera pregunta a los 5 min sin tráfico, después cada 30 s). | R2 [Propuesta para keepalive] |
 | Reconexión | Se acepta una conexión nueva en cualquier momento. Si llega una nueva con otra abierta del mismo equipo, se mantiene la nueva y la vieja se cierra con motivo "reemplazada". | R3 [Propuesta] |
-| Registro | Cada apertura y cierre, con motivo, en `conexion`. Desde H4a, en el registro técnico (`ILogger`); la tabla `conexion` llega en H5. Motivos: cierre remoto, reemplazada, apagado del servicio, error. | R3 |
+| Registro | Cada apertura y cierre, con motivo, en `conexion`. Desde H4a, en el registro técnico (`ILogger`). Desde H5b, además, como registros `ConnectionOpened` y `ConnectionClosed` del diario, que la ingesta lleva a `device_connection`; el receptor no toca la base. Motivos: cierre remoto, reemplazada por una conexión nueva, apagado del servicio, error, y "sin cierre registrado" para una conexión que quedó abierta por un corte del servicio (la cierra la ingesta al ver la siguiente apertura). | R3 |
 | Estado | Conectado desde, último mensaje, mensajes del día. "Sin mensajes" no es falla. | R4, R36 |
 
 **[Supuesto]** que el equipo usa una sola conexión por sesión, como se vio **[Hecho]**. Si abriera varias simultáneas, el diseño las acepta igual (cada una tiene su búfer).
@@ -50,6 +50,11 @@ stateDiagram-v2
 - Se fuerza la escritura a disco (equivalente a `fsync`) **antes** del ACK (R8, R12). En ReceptorLis 2.1 esto llevó casi todo el tiempo de respuesta (22 a 38 ms en total) **[Hecho]**: es aceptable. En la PC de desarrollo, el 02/12: ACK entre 2,6 y 7,7 ms por mensaje, con la escritura forzada incluida, salvo el primero después de arrancar el servicio (57 a 76 ms, por la compilación JIT y la primera apertura del diario).
 - Si la escritura falla, **no se responde ACK** (R12), se registra el error y la conexión sigue abierta. Qué hace el equipo sin ACK es **[Pendiente]** P8.
 - Implementado en H4a: `MessageJournal` y `JournalReader` (`LabMiddleware.Instruments.Bs200e/Journal`); el receptor en `Receiving/Bs200eTcpReceiver`. La carpeta va en `Bs200e:JournalFolder` de appsettings (D29); si es relativa, se toma desde la carpeta del programa.
+- **Desde H5b (03/12):**
+  - **ACK en el registro (decisión de MATI):** el receptor arma el ACK antes de guardar, con la hora de llegada como `MSH-7`, y lo guarda en el mismo registro (`ack`); recién después de la escritura forzada lo manda. Sigue siendo una sola escritura por mensaje, y el ACK llega a `raw_message.ack_bytes` aunque el proceso se corte justo después de mandarlo.
+  - **Eventos de conexión:** registros `ConnectionOpened` y `ConnectionClosed` (con `closeReason`), sin bytes. Al detenerse, el receptor espera que cada conexión guarde lo pendiente y su cierre.
+  - **Lectura desde una posición:** `JournalReader.ReadFrom(archivo, posición)` lee solo líneas completas; una línea a medio escribir queda para la próxima lectura. Los diarios anteriores, sin `ack` ni `closeReason`, se siguen leyendo.
+  - La ingesta (`Ingestion/Bs200eJournalIngestion`) sigue el diario y guarda en la base; ver [02](02-arquitectura-general.md) §4.
 
 ## 3. ACK
 
@@ -63,7 +68,7 @@ Reglas (R9, R10, R13):
 ```
 
 3. Una sola escritura al socket con el marco completo.
-4. El ACK enviado se guarda en `mensaje_crudo.ack_bytes`.
+4. El ACK enviado se guarda en `mensaje_crudo.ack_bytes`. Desde H5b viaja en el mismo registro del diario que el mensaje (§2.2).
 
 **Qué pasa con un `ORU^R01` que no se puede interpretar** (por ejemplo, falta el `OBX`). [Propuesta]: si los bytes quedaron guardados, se responde **AA** igual y el mensaje va a revisión como "no interpretable". Motivo: el rechazo (`AE`/`AR`) dispara alarmas en el equipo **[Manual]** y no se probó **[Pendiente]**; la base pide no usarlo sin probarlo. Consecuencia: el equipo da por entregado algo que el middleware no supo leer, y solo la cola de revisión lo hace visible. Riesgo K2 en [08](08-pruebas-y-riesgos.md).
 
@@ -139,6 +144,8 @@ Actualizado el 30/11. `PID-5` se conserva siempre completo y se descompone así:
 ## 5. Normalización
 
 El resultado parseado se convierte en `resultado_recibido` ([03](03-modelo-de-datos.md)) y se entrega al núcleo con los campos del contrato normalizado ([02](02-arquitectura-general.md) §3.1). El núcleo no lee HL7.
+
+Implementado en H5b: `Ingestion/Bs200eRecordConverter` arma un `ReceivedMessage` (`Application/Ingestion`) con los bytes, el ACK, los campos del `MSH`, el estado del parseo, el desfase de reloj y, por cada resultado, la lectura de `PID-5` del dominio. Un pedazo queda como `NotApplicable`; un mensaje que no se pudo interpretar, como `Error` con su motivo. Un mensaje con bytes `0x00` también va como `Error` sin campos de texto, porque PostgreSQL no admite ese carácter en `text`; sus bytes se guardan igual.
 
 ## 6. Qué falta saber del equipo y cómo afecta al adaptador
 
