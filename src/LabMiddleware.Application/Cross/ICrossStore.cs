@@ -1,3 +1,5 @@
+using LabMiddleware.Domain.Cross;
+
 namespace LabMiddleware.Application.Cross;
 
 /// <summary>
@@ -8,6 +10,8 @@ public interface ICrossStore
 {
     /// <summary>El catálogo de prácticas y el mapeo de pruebas.</summary>
     Task<Catalogs> LoadCatalogsAsync(CancellationToken cancellationToken);
+
+    // ---- Protocolos (H8a) ----
 
     /// <summary>Los PDF que todavía no tienen protocolo ni caso, del más viejo al más nuevo.</summary>
     Task<IReadOnlyList<PdfToProcess>> GetUnprocessedPdfsAsync(CancellationToken cancellationToken);
@@ -23,4 +27,41 @@ public interface ICrossStore
 
     /// <summary>Abre un caso, si no hay ya uno abierto igual.</summary>
     Task OpenCaseAsync(NewReviewCase reviewCase, CancellationToken cancellationToken);
+
+    // ---- Mensajes y muestras (H8b) ----
+
+    /// <summary>Los mensajes que no se pudieron interpretar y todavía no tienen su caso.</summary>
+    Task<IReadOnlyList<long>> GetUninterpretedMessagesWithoutCaseAsync(CancellationToken cancellationToken);
+
+    /// <summary>Los resultados que todavía no están en ninguna muestra, en orden de llegada.</summary>
+    Task<IReadOnlyList<UngroupedResult>> GetUngroupedResultsAsync(CancellationToken cancellationToken);
+
+    /// <summary>La muestra con exactamente esa clave (R21), o null.</summary>
+    Task<long?> FindSampleAsync(SampleKey sample, CancellationToken cancellationToken);
+
+    /// <summary>Las muestras del mismo equipo con ese número de muestra (OBR-3).</summary>
+    Task<IReadOnlyList<SampleKey>> GetSamplesWithNumberAsync(int deviceId, string sampleNumber, CancellationToken cancellationToken);
+
+    /// <summary>Crea la muestra y abre sus casos (referidos a la muestra nueva), todo junto. Devuelve su id.</summary>
+    Task<long> CreateSampleAsync(SampleKey sample, IReadOnlyList<NewReviewCase> casesToOpen, CancellationToken cancellationToken);
+
+    /// <summary>Pone el resultado en la muestra. Si ya estaba, no hace nada.</summary>
+    Task LinkResultToSampleAsync(long resultId, long sampleId, CancellationToken cancellationToken);
+
+    // ---- Cruce de resultados (H8b) ----
+
+    /// <summary>
+    /// Cierra como Superseded los casos "protocolo no encontrado" y "varios protocolos" que abrió el sistema, si
+    /// después apareció alguno de sus protocolos. Así esos resultados vuelven a cruzarse (R16).
+    /// </summary>
+    Task SupersedeCasesWithNewProtocolsAsync(CancellationToken cancellationToken);
+
+    /// <summary>Los resultados agrupados sin asignación vigente y sin caso abierto propio ni de su muestra.</summary>
+    Task<IReadOnlyList<ResultToCross>> GetPendingResultsAsync(CancellationToken cancellationToken);
+
+    /// <summary>Los protocolos existentes con esos números, en el mismo orden, con sus determinaciones y asignaciones.</summary>
+    Task<IReadOnlyList<CandidateProtocol>> GetCandidateProtocolsAsync(IReadOnlyList<string> protocolNumbers, CancellationToken cancellationToken);
+
+    /// <summary>Asigna el resultado, cambia el estado de la determinación y abre o actualiza su caso, todo junto.</summary>
+    Task AssignAsync(long resultId, AssignResult assignment, CancellationToken cancellationToken);
 }

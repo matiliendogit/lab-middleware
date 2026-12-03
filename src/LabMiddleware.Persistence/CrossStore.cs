@@ -1,6 +1,11 @@
+using System.Globalization;
+using System.Text.Json;
 using LabMiddleware.Application.Cross;
+using LabMiddleware.Application.Ingestion;
 using LabMiddleware.Application.Orders;
+using LabMiddleware.Domain.Cross;
 using LabMiddleware.Domain.Protocols;
+using LabMiddleware.Domain.Samples;
 using LabMiddleware.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,6 +21,8 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
     private const string DeviceName = "BS-200E";
 
     private const string OpenedBySystem = "System";
+
+    private static readonly JsonSerializerOptions ProposalJsonOptions = new(JsonSerializerDefaults.Web);
 
     public Task<Catalogs> LoadCatalogsAsync(CancellationToken cancellationToken)
     {
@@ -106,6 +113,310 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    // ---- Mensajes y muestras (H8b) ----
+
+    public async Task<IReadOnlyList<long>> GetUninterpretedMessagesWithoutCaseAsync(CancellationToken cancellationToken)
+    {
+        await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        string caseType = ReviewCaseType.UninterpretableMessage.ToString();
+
+        return await db.RawMessages
+            .Where(m => m.ParseStatus == ParseStatus.Error)
+            .Where(m => !db.ReviewCases.Any(c => c.RawMessageId == m.Id && c.Type == caseType))
+            .OrderBy(m => m.Id)
+            .Select(m => m.Id)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<UngroupedResult>> GetUngroupedResultsAsync(CancellationToken cancellationToken)
+    {
+        await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        List<ReceivedResult> results = await db.ReceivedResults
+            .Where(r => !db.SampleResults.Any(s => s.ReceivedResultId == r.Id))
+            .OrderBy(r => r.Id)
+            .ToListAsync(cancellationToken);
+
+        var ungrouped = new List<UngroupedResult>();
+        foreach (ReceivedResult result in results)
+        {
+            var sample = new SampleKey(result.DeviceId, result.SampleNumber, result.SampleTimeText, result.SampleIdentificationText);
+            ungrouped.Add(new UngroupedResult(result.Id, sample, ToIdentificationIssues(result.SampleIdentificationIssues)));
+        }
+
+        return ungrouped;
+    }
+
+    public async Task<long?> FindSampleAsync(SampleKey sample, CancellationToken cancellationToken)
+    {
+        await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        return await db.DeviceSamples
+            .Where(s => s.DeviceId == sample.DeviceId
+                && s.SampleNumber == sample.SampleNumber
+                && s.SampleTimeText == sample.SampleTimeText
+                && s.IdentificationText == sample.IdentificationText)
+            .Select(s => (long?)s.Id)
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<SampleKey>> GetSamplesWithNumberAsync(int deviceId, string sampleNumber, CancellationToken cancellationToken)
+    {
+        await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        return await db.DeviceSamples
+            .Where(s => s.DeviceId == deviceId && s.SampleNumber == sampleNumber)
+            .Select(s => new SampleKey(s.DeviceId, s.SampleNumber, s.SampleTimeText, s.IdentificationText))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<long> CreateSampleAsync(SampleKey sample, IReadOnlyList<NewReviewCase> casesToOpen, CancellationToken cancellationToken)
+    {
+        await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        DateTimeOffset now = timeProvider.GetUtcNow();
+
+        var entity = new DeviceSample
+        {
+            DeviceId = sample.DeviceId,
+            SampleNumber = sample.SampleNumber,
+            SampleTimeText = sample.SampleTimeText,
+            IdentificationText = sample.IdentificationText,
+            CreatedAt = now,
+        };
+        db.DeviceSamples.Add(entity);
+        await db.SaveChangesAsync(cancellationToken);
+
+        foreach (NewReviewCase reviewCase in casesToOpen)
+        {
+            await AddCaseIfNotOpenAsync(db, reviewCase with { DeviceSampleId = entity.Id }, now, cancellationToken);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return entity.Id;
+    }
+
+    public async Task LinkResultToSampleAsync(long resultId, long sampleId, CancellationToken cancellationToken)
+    {
+        await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        bool alreadyLinked = await db.SampleResults.AnyAsync(s => s.ReceivedResultId == resultId, cancellationToken);
+        if (alreadyLinked)
+        {
+            return;
+        }
+
+        db.SampleResults.Add(new SampleResult { ReceivedResultId = resultId, DeviceSampleId = sampleId });
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    // ---- Cruce de resultados (H8b) ----
+
+    public async Task SupersedeCasesWithNewProtocolsAsync(CancellationToken cancellationToken)
+    {
+        await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        string[] waitingTypes = [ReviewCaseType.ProtocolNotFound.ToString(), ReviewCaseType.SeveralProtocols.ToString()];
+        DateTimeOffset now = timeProvider.GetUtcNow();
+
+        // Solo los que abrió el sistema: lo que ya tocó un operador no se cambia.
+        await db.ReviewCases
+            .Where(c => c.Status == ReviewCaseStatus.Open && c.OpenedBy == OpenedBySystem && waitingTypes.Contains(c.Type))
+            .Where(c => db.ReceivedResults.Any(r => r.Id == c.ReceivedResultId
+                && db.Protocols.Any(p => r.ProtocolCandidates.Contains(p.Number) && p.CreatedAt > c.CreatedAt)))
+            .ExecuteUpdateAsync(
+                update => update
+                    .SetProperty(c => c.Status, ReviewCaseStatus.Superseded)
+                    .SetProperty(c => c.ClosedAt, now),
+                cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ResultToCross>> GetPendingResultsAsync(CancellationToken cancellationToken)
+    {
+        await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        var rows = await (
+            from result in db.ReceivedResults
+            join link in db.SampleResults on result.Id equals link.ReceivedResultId
+            join message in db.RawMessages on result.RawMessageId equals message.Id
+            where !db.ResultAssignments.Any(a => a.ReceivedResultId == result.Id && a.IsCurrent)
+            where !db.ReviewCases.Any(c => c.Status == ReviewCaseStatus.Open
+                && (c.ReceivedResultId == result.Id || c.DeviceSampleId == link.DeviceSampleId))
+            orderby result.Id
+            select new { Result = result, MessageId = message.Id, message.ReceivedAt, message.Sha256 })
+            .ToListAsync(cancellationToken);
+
+        var pending = new List<ResultToCross>();
+        foreach (var row in rows)
+        {
+            bool isRetransmission = await IsRetransmissionAsync(db, row.MessageId, row.Sha256, row.ReceivedAt, cancellationToken);
+            pending.Add(new ResultToCross(
+                row.Result.Id,
+                row.Result.TestCode,
+                ToIdentification(row.Result),
+                HasParseIssues: row.Result.ParseIssues.Length > 0,
+                isRetransmission,
+                row.ReceivedAt));
+        }
+
+        return pending;
+    }
+
+    public async Task<IReadOnlyList<CandidateProtocol>> GetCandidateProtocolsAsync(IReadOnlyList<string> protocolNumbers, CancellationToken cancellationToken)
+    {
+        if (protocolNumbers.Count == 0)
+        {
+            return [];
+        }
+
+        await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        List<Protocol> protocols = await db.Protocols
+            .Include(p => p.Determinations)
+            .Where(p => protocolNumbers.Contains(p.Number))
+            .ToListAsync(cancellationToken);
+
+        List<long> determinationIds = protocols.SelectMany(p => p.Determinations).Select(d => d.Id).ToList();
+        var assigned = await (
+            from assignment in db.ResultAssignments
+            join result in db.ReceivedResults on assignment.ReceivedResultId equals result.Id
+            where assignment.IsCurrent && determinationIds.Contains(assignment.ProtocolDeterminationId)
+            orderby assignment.Id
+            select new { assignment.ProtocolDeterminationId, assignment.ReceivedResultId, result.DilutionText })
+            .ToListAsync(cancellationToken);
+
+        // En el orden del PID-5: así la propuesta muestra los protocolos como se tipearon.
+        var candidates = new List<CandidateProtocol>();
+        foreach (string number in protocolNumbers)
+        {
+            Protocol? protocol = protocols.FirstOrDefault(p => p.Number == number);
+            if (protocol is null)
+            {
+                continue;
+            }
+
+            var determinations = new List<CandidateDetermination>();
+            foreach (ProtocolDetermination determination in protocol.Determinations.OrderBy(d => d.ItemOrder))
+            {
+                List<AssignedResult> results = assigned
+                    .Where(a => a.ProtocolDeterminationId == determination.Id)
+                    .Select(a => new AssignedResult(a.ReceivedResultId, IsManualDilution: a.DilutionText is not null))
+                    .ToList();
+                determinations.Add(new CandidateDetermination(determination.Id, determination.PracticeCode, determination.PanelItem, determination.State, results));
+            }
+
+            candidates.Add(new CandidateProtocol(protocol.Id, protocol.Number, determinations));
+        }
+
+        return candidates;
+    }
+
+    public async Task AssignAsync(long resultId, AssignResult assignment, CancellationToken cancellationToken)
+    {
+        await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        DateTimeOffset now = timeProvider.GetUtcNow();
+
+        bool alreadyAssigned = await db.ResultAssignments.AnyAsync(a => a.ReceivedResultId == resultId && a.IsCurrent, cancellationToken);
+        if (alreadyAssigned)
+        {
+            return;
+        }
+
+        db.ResultAssignments.Add(new ResultAssignment
+        {
+            ReceivedResultId = resultId,
+            ProtocolDeterminationId = assignment.DeterminationId,
+            Origin = AssignmentOrigin.Automatic,
+            Rule = assignment.Rule,
+            IsCurrent = true,
+            CreatedAt = now,
+        });
+
+        ProtocolDetermination determination = await db.ProtocolDeterminations.SingleAsync(d => d.Id == assignment.DeterminationId, cancellationToken);
+        determination.State = assignment.NewState;
+
+        if (assignment.Case is not null)
+        {
+            await OpenOrUpdateDeterminationCaseAsync(db, assignment.DeterminationId, assignment.Case, now, cancellationToken);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Un caso por determinación y tipo. Si ya estaba abierto (llega un tercer resultado), se actualiza su propuesta.
+    /// Un duplicado reemplaza a una "dilución a confirmar" de la misma determinación: el duplicado ya muestra los dos
+    /// resultados con la dilución preseleccionada (doc 06 §6.2).
+    /// </summary>
+    private static async Task OpenOrUpdateDeterminationCaseAsync(
+        LabDbContext db, long determinationId, DeterminationCase determinationCase, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (determinationCase.Type == ReviewCaseType.Duplicate)
+        {
+            string dilutionType = ReviewCaseType.DilutionToConfirm.ToString();
+            await db.ReviewCases
+                .Where(c => c.ProtocolDeterminationId == determinationId && c.Type == dilutionType && c.Status == ReviewCaseStatus.Open)
+                .ExecuteUpdateAsync(
+                    update => update
+                        .SetProperty(c => c.Status, ReviewCaseStatus.Superseded)
+                        .SetProperty(c => c.ClosedAt, now),
+                    cancellationToken);
+        }
+
+        var reviewCase = new NewReviewCase(determinationCase.Type, determinationCase.Reason, DeterminationId: determinationId, Proposal: determinationCase.Proposal);
+        string subjectKey = SubjectKeyOf(reviewCase);
+        ReviewCase? open = await db.ReviewCases.SingleOrDefaultAsync(c => c.SubjectKey == subjectKey && c.Status == ReviewCaseStatus.Open, cancellationToken);
+        if (open is null)
+        {
+            await AddCaseIfNotOpenAsync(db, reviewCase, now, cancellationToken);
+            return;
+        }
+
+        open.Reason = reviewCase.Reason;
+        open.ProposalJson = ProposalJsonOf(reviewCase.Proposal);
+    }
+
+    /// <summary>
+    /// Doc 04 §4.4: mismos bytes que un mensaje anterior del mismo día (hora local del host) es una retransmisión
+    /// probable, no una repetición de la prueba.
+    /// </summary>
+    private async Task<bool> IsRetransmissionAsync(
+        LabDbContext db, long messageId, byte[] sha256, DateTimeOffset receivedAt, CancellationToken cancellationToken)
+    {
+        DateTimeOffset local = TimeZoneInfo.ConvertTime(receivedAt, timeProvider.LocalTimeZone);
+        var dayStart = new DateTimeOffset(local.Date, local.Offset);
+        DateTimeOffset dayStartUtc = dayStart.ToUniversalTime();
+        DateTimeOffset dayEndUtc = dayStart.AddDays(1).ToUniversalTime();
+
+        return await db.RawMessages.AnyAsync(
+            m => m.Id < messageId && m.Sha256 == sha256 && m.ReceivedAt >= dayStartUtc && m.ReceivedAt < dayEndUtc,
+            cancellationToken);
+    }
+
+    private static SampleIdentification ToIdentification(ReceivedResult result)
+    {
+        return new SampleIdentification(
+            result.SampleIdentificationText,
+            result.ProtocolCandidates,
+            result.DilutionText,
+            result.ProposedDilutionFactor,
+            result.ExtraText,
+            ToIdentificationIssues(result.SampleIdentificationIssues));
+    }
+
+    private static List<SampleIdentificationIssue> ToIdentificationIssues(string[] issueNames)
+    {
+        var issues = new List<SampleIdentificationIssue>();
+        foreach (string name in issueNames)
+        {
+            issues.Add(Enum.Parse<SampleIdentificationIssue>(name));
+        }
+
+        return issues;
+    }
+
     /// <summary>Agrega el caso al contexto, salvo que ya haya uno abierto con la misma clave.</summary>
     private static async Task AddCaseIfNotOpenAsync(LabDbContext db, NewReviewCase reviewCase, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -123,18 +434,37 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
             SubjectKey = subjectKey,
             ProtocolId = reviewCase.ProtocolId,
             PdfDocumentId = reviewCase.PdfDocumentId,
+            ReceivedResultId = reviewCase.ReceivedResultId,
+            DeviceSampleId = reviewCase.DeviceSampleId,
+            RawMessageId = reviewCase.RawMessageId,
+            ProtocolDeterminationId = reviewCase.DeterminationId,
+            ProposalJson = ProposalJsonOf(reviewCase.Proposal),
             Status = ReviewCaseStatus.Open,
             OpenedBy = OpenedBySystem,
             CreatedAt = now,
         });
     }
 
-    /// <summary>Tipo y referencias en un texto, por ejemplo "PdfRejected:protocol=-:pdf=12".</summary>
+    /// <summary>Tipo y referencias en un texto, por ejemplo "Duplicate:protocol=-:pdf=-:result=-:sample=-:message=-:determination=8".</summary>
     private static string SubjectKeyOf(NewReviewCase reviewCase)
     {
-        string protocol = reviewCase.ProtocolId?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-";
-        string pdf = reviewCase.PdfDocumentId?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-";
-        return $"{reviewCase.Type}:protocol={protocol}:pdf={pdf}";
+        return $"{reviewCase.Type}"
+            + $":protocol={IdText(reviewCase.ProtocolId)}"
+            + $":pdf={IdText(reviewCase.PdfDocumentId)}"
+            + $":result={IdText(reviewCase.ReceivedResultId)}"
+            + $":sample={IdText(reviewCase.DeviceSampleId)}"
+            + $":message={IdText(reviewCase.RawMessageId)}"
+            + $":determination={IdText(reviewCase.DeterminationId)}";
+    }
+
+    private static string IdText(long? id)
+    {
+        return id?.ToString(CultureInfo.InvariantCulture) ?? "-";
+    }
+
+    private static string? ProposalJsonOf(CaseProposal? proposal)
+    {
+        return proposal is null ? null : JsonSerializer.Serialize(proposal, ProposalJsonOptions);
     }
 
     private static Protocol ToEntity(NewProtocol protocol, DateTimeOffset now)

@@ -44,7 +44,9 @@ builder.Services.AddSingleton<IReceivedPdfStore, ReceivedPdfStore>();
 builder.Services.AddSingleton<PdfFolderPoller>();
 builder.Services.AddHostedService<PdfFolderService>();
 
-// Cruce (H8): de los PDF a protocolos virtuales y, desde H8b, de los resultados a sus determinaciones.
+// Cruce (H8): de los PDF a protocolos virtuales y de los resultados a sus determinaciones.
+CrossOptions crossOptions = builder.Configuration.GetSection(CrossOptions.SectionName).Get<CrossOptions>() ?? new CrossOptions();
+builder.Services.AddSingleton(crossOptions);
 builder.Services.AddSingleton<ICrossStore, CrossStore>();
 builder.Services.AddSingleton<CrossWorker>();
 builder.Services.AddHostedService<CrossService>();

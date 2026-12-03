@@ -15,7 +15,13 @@ internal sealed class ReviewCaseConfiguration : IEntityTypeConfiguration<ReviewC
         // Un solo caso abierto por tipo y referencias: volver a procesar no lo duplica.
         reviewCase.HasIndex(c => c.SubjectKey).IsUnique().HasFilter("status = 'Open'");
 
+        reviewCase.Property(c => c.ProposalJson).HasColumnType("jsonb");
+
         reviewCase.HasOne<Protocol>().WithMany().HasForeignKey(c => c.ProtocolId).OnDelete(DeleteBehavior.Restrict);
         reviewCase.HasOne<PdfDocument>().WithMany().HasForeignKey(c => c.PdfDocumentId).OnDelete(DeleteBehavior.Restrict);
+        reviewCase.HasOne<ReceivedResult>().WithMany().HasForeignKey(c => c.ReceivedResultId).OnDelete(DeleteBehavior.Restrict);
+        reviewCase.HasOne<DeviceSample>().WithMany().HasForeignKey(c => c.DeviceSampleId).OnDelete(DeleteBehavior.Restrict);
+        reviewCase.HasOne<RawMessage>().WithMany().HasForeignKey(c => c.RawMessageId).OnDelete(DeleteBehavior.Restrict);
+        reviewCase.HasOne<ProtocolDetermination>().WithMany().HasForeignKey(c => c.ProtocolDeterminationId).OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -17,8 +17,8 @@ public enum ReviewCaseStatus
 }
 
 /// <summary>
-/// Algo que espera una decisión humana (doc 03 <c>caso_revision</c>). Se refiere a un protocolo, a un PDF, o a los
-/// dos; las referencias a resultados y muestras llegan en H8b. Nunca se borra desde la aplicación.
+/// Algo que espera una decisión humana (doc 03 <c>caso_revision</c>). Se refiere a lo que corresponda al tipo: un
+/// protocolo, un PDF, un resultado, una muestra, un mensaje o una determinación. Nunca se borra desde la aplicación.
 /// </summary>
 public sealed class ReviewCase
 {
@@ -39,6 +39,17 @@ public sealed class ReviewCase
     public long? ProtocolId { get; set; }
 
     public long? PdfDocumentId { get; set; }
+
+    public long? ReceivedResultId { get; set; }
+
+    public long? DeviceSampleId { get; set; }
+
+    public long? RawMessageId { get; set; }
+
+    public long? ProtocolDeterminationId { get; set; }
+
+    /// <summary>Lo que se propone al operador (protocolos, resultado a elegir), en JSON. Nunca se aplica solo (D30).</summary>
+    public string? ProposalJson { get; set; }
 
     public ReviewCaseStatus Status { get; set; }
 

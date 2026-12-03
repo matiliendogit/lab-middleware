@@ -20,6 +20,12 @@ internal sealed class FixedTimeProvider : TimeProvider
         _now = new DateTimeOffset(localTime, TimeSpan.Zero);
     }
 
+    /// <summary>Adelanta el reloj, por ejemplo para pasar el tiempo de espera de un protocolo.</summary>
+    public void Advance(TimeSpan delta)
+    {
+        _now = _now.Add(delta);
+    }
+
     public override DateTimeOffset GetUtcNow()
     {
         return _now;

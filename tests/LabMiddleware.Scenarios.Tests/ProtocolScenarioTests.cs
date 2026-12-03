@@ -1,5 +1,6 @@
 using System.Text;
 using LabMiddleware.Application.Cross;
+using LabMiddleware.Domain.Cross;
 using LabMiddleware.Domain.Protocols;
 using LabMiddleware.Orders.Pdf.Ingestion;
 using LabMiddleware.Persistence;
@@ -34,7 +35,7 @@ public class ProtocolScenarioTests
         var factory = new PooledDbContextFactory<LabDbContext>(LabDbContextOptions.Create(DatabaseSetUp.Connections.App));
         var options = new PdfFolderOptions { Folder = _sharedFolder, CopyFolder = Path.Combine(_root, "copias") };
         _poller = new PdfFolderPoller(options, new ReceivedPdfStore(factory), TimeProvider.System, NullLogger<PdfFolderPoller>.Instance);
-        _cross = new CrossWorker(new CrossStore(factory, TimeProvider.System), TimeProvider.System, NullLogger<CrossWorker>.Instance);
+        _cross = new CrossWorker(new CrossStore(factory, TimeProvider.System), new CrossOptions(), TimeProvider.System, NullLogger<CrossWorker>.Instance);
     }
 
     [TearDown]

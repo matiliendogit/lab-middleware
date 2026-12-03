@@ -1,19 +1,23 @@
 using System.Text.Json;
 using LabMiddleware.Application.Orders;
+using LabMiddleware.Domain.Cross;
 using LabMiddleware.Domain.Protocols;
+using LabMiddleware.Domain.Samples;
 using Microsoft.Extensions.Logging;
 
 namespace LabMiddleware.Application.Cross;
 
 /// <summary>
-/// El núcleo del cruce (doc 06). Cada <see cref="PassInterval"/> mira la base y procesa lo pendiente: hoy, convierte
-/// los PDF nuevos en protocolos virtuales (H8a). Va aparte del receptor, así que nunca demora un ACK (R11).
+/// El núcleo del cruce (doc 06). Cada <see cref="PassInterval"/> mira la base y procesa lo pendiente: convierte los PDF
+/// nuevos en protocolos (H8a), agrupa los resultados en muestras y los cruza con sus protocolos (H8b). Va aparte del
+/// receptor, así que nunca demora un ACK (R11).
 /// Como todo se decide mirando la base, el orden de llegada no importa (R16) y un reinicio retoma solo.
 /// </summary>
-public sealed class CrossWorker(ICrossStore store, TimeProvider timeProvider, ILogger<CrossWorker> logger)
+public sealed class CrossWorker(ICrossStore store, CrossOptions options, TimeProvider timeProvider, ILogger<CrossWorker> logger)
 {
     public static readonly TimeSpan PassInterval = TimeSpan.FromSeconds(5);
 
+    private readonly TimeSpan _awaitingTimeout = TimeSpan.FromMinutes(options.AwaitingProtocolTimeoutMinutes);
     private bool _isFailing;
 
     /// <summary>Procesa hasta que se cancela. Si la base falla, reintenta en la vuelta siguiente.</summary>
@@ -40,7 +44,11 @@ public sealed class CrossWorker(ICrossStore store, TimeProvider timeProvider, IL
     {
         try
         {
+            // El orden importa dentro de la vuelta: primero los protocolos, después las muestras y recién ahí el cruce.
             await ProcessNewPdfsAsync(cancellationToken);
+            await OpenUninterpretableMessageCasesAsync(cancellationToken);
+            await GroupNewResultsAsync(cancellationToken);
+            await CrossPendingResultsAsync(cancellationToken);
             ReportRecoveredIfItWasFailing();
             return true;
         }
@@ -120,6 +128,104 @@ public sealed class CrossWorker(ICrossStore store, TimeProvider timeProvider, IL
 
         await store.CreateProtocolAsync(new NewProtocol(pdfDocumentId, order, determinations, cases), cancellationToken);
         logger.LogInformation("Protocolo {Number} creado con {Count} determinaciones.", order.ProtocolNumber, determinations.Count);
+    }
+
+    /// <summary>Doc 04 §3: un mensaje que no se pudo interpretar se respondió igual, así que solo lo muestra este caso.</summary>
+    private async Task OpenUninterpretableMessageCasesAsync(CancellationToken cancellationToken)
+    {
+        IReadOnlyList<long> messageIds = await store.GetUninterpretedMessagesWithoutCaseAsync(cancellationToken);
+        foreach (long messageId in messageIds)
+        {
+            var reviewCase = new NewReviewCase(ReviewCaseType.UninterpretableMessage, "El mensaje del equipo no se pudo interpretar.", RawMessageId: messageId);
+            await store.OpenCaseAsync(reviewCase, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// R21: cada resultado va a la muestra con su misma clave; si no existe, se crea. Al crearla se abren sus casos:
+    /// grupo inconsistente, o un PID-5 que no se puede usar solo (R20, D25, D26).
+    /// </summary>
+    private async Task GroupNewResultsAsync(CancellationToken cancellationToken)
+    {
+        IReadOnlyList<UngroupedResult> results = await store.GetUngroupedResultsAsync(cancellationToken);
+        foreach (UngroupedResult result in results)
+        {
+            long? sampleId = await store.FindSampleAsync(result.Sample, cancellationToken);
+            if (sampleId is null)
+            {
+                IReadOnlyList<SampleKey> sameNumber = await store.GetSamplesWithNumberAsync(result.Sample.DeviceId, result.Sample.SampleNumber, cancellationToken);
+                List<NewReviewCase> cases = CasesForNewSample(result, sameNumber);
+                sampleId = await store.CreateSampleAsync(result.Sample, cases, cancellationToken);
+            }
+
+            await store.LinkResultToSampleAsync(result.ResultId, sampleId.Value, cancellationToken);
+        }
+    }
+
+    private static List<NewReviewCase> CasesForNewSample(UngroupedResult result, IReadOnlyList<SampleKey> sameNumber)
+    {
+        var cases = new List<NewReviewCase>();
+
+        if (SampleGrouping.IsInconsistent(result.Sample, sameNumber))
+        {
+            string reason = $"Ya hay otra muestra {result.Sample.SampleNumber} del mismo día con otra hora u otro PID-5.";
+            cases.Add(new NewReviewCase(ReviewCaseType.InconsistentGroup, reason));
+        }
+
+        // Más de 3 protocolos es solo un aviso: los protocolos se leyeron igual (doc 04 §4.1).
+        List<SampleIdentificationIssue> blocking = result.IdentificationIssues
+            .Where(issue => issue != SampleIdentificationIssue.MoreThanThreeProtocols)
+            .ToList();
+        if (blocking.Count > 0)
+        {
+            string reason = $"El PID-5 \"{result.Sample.IdentificationText}\" no se puede usar solo: {string.Join(", ", blocking)}.";
+            cases.Add(new NewReviewCase(ReviewCaseType.IdentificationToReview, reason));
+        }
+
+        return cases;
+    }
+
+    /// <summary>
+    /// Cruza cada resultado pendiente con su protocolo (doc 06 §3). Los protocolos se leen de nuevo por resultado:
+    /// así un resultado ve lo que asignó el anterior en la misma vuelta (por ejemplo, para detectar un duplicado).
+    /// </summary>
+    private async Task CrossPendingResultsAsync(CancellationToken cancellationToken)
+    {
+        await store.SupersedeCasesWithNewProtocolsAsync(cancellationToken);
+
+        IReadOnlyList<ResultToCross> results = await store.GetPendingResultsAsync(cancellationToken);
+        if (results.Count == 0)
+        {
+            return;
+        }
+
+        Catalogs catalogs = await store.LoadCatalogsAsync(cancellationToken);
+        DateTimeOffset now = timeProvider.GetUtcNow();
+
+        foreach (ResultToCross result in results)
+        {
+            IReadOnlyList<CandidateProtocol> protocols = await store.GetCandidateProtocolsAsync(result.Identification.Protocols, cancellationToken);
+            CrossDecision decision = CrossRules.Evaluate(result, catalogs.Tests, protocols, now, _awaitingTimeout);
+            await ApplyAsync(result, decision, cancellationToken);
+        }
+    }
+
+    private async Task ApplyAsync(ResultToCross result, CrossDecision decision, CancellationToken cancellationToken)
+    {
+        switch (decision)
+        {
+            case AwaitProtocol:
+                return;
+            case OpenResultCase opened:
+                var reviewCase = new NewReviewCase(opened.Type, opened.Reason, ReceivedResultId: result.ResultId, Proposal: opened.Proposal);
+                await store.OpenCaseAsync(reviewCase, cancellationToken);
+                return;
+            case AssignResult assignment:
+                await store.AssignAsync(result.ResultId, assignment, cancellationToken);
+                return;
+            default:
+                throw new InvalidOperationException($"Decisión del cruce desconocida: {decision.GetType().Name}.");
+        }
     }
 
     private static List<string> FindUnknownPracticeCodes(List<ExpandedDetermination> determinations)

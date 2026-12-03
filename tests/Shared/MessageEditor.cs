@@ -1,4 +1,4 @@
-namespace LabMiddleware.Instruments.Bs200e.Tests.TestData;
+namespace LabMiddleware.TestSupport;
 
 /// <summary>
 /// Arma variantes de un mensaje (por ejemplo, de un mock) para probar casos raros que el equipo
