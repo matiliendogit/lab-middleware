@@ -1,6 +1,6 @@
 # 11. Plan de implementación
 
-Versión 1, 30/11/2026; actualizado el 01/12 por el cambio de D31 (front React + API). Cómo construir el middleware descrito en [10](10-documento-final.md), en hitos chicos y verificables, con Claude Code y Visual Studio. Todavía no hay repositorio de código.
+Versión 1, 30/11/2026; actualizado el 01/12 por el cambio de D31 (front React + API). Cómo construir el middleware descrito en [10](10-documento-final.md), en hitos chicos y verificables, con Claude Code y Visual Studio. El avance de los hitos está en el historial de `develop` y en `docs/RESUMEN-CONTEXTO-PROYECTO.md`.
 
 ## 1. Cómo se trabaja
 
@@ -110,9 +110,9 @@ Cada hito se puede probar **sin el equipo**. El criterio de terminado es verific
 
 ### H1. Datos de prueba: mocks y datos locales
 Los mocks ya están en el repositorio y `datos-locales/` se rearma desde Drive (§1.2). Este hito los verifica.
-- `tests/mocks/` al repositorio; `datos-locales/` al lado, fuera de git. Agregar el mapeo del doc 09 como semilla (JSON o CSV, en git: son códigos de configuración, no datos de pacientes). Un helper de pruebas que ubique `datos-locales/` y saltee la prueba si no existe.
-- **Pruebas (DatosLocales):** tamaños 297, 289, 297 y 295 bytes de los mensajes del anexo A; ningún `0x0A`; los ACK del anexo B empiezan con `0x0B` y terminan con `0x1C 0x0D`. **Pruebas (mocks):** cada mock tiene los mismos separadores por segmento que el equipo real (20, 31, 48, 18).
-- **Terminado cuando:** esas pruebas pasan en la PC de MATI, y con `datos-locales/` renombrada, las `DatosLocales` aparecen salteadas y el resto pasa.
+- `tests/mocks/` al repositorio; `datos-locales/` al lado, fuera de git. Un helper de pruebas (`TestPaths`, en `LabMiddleware.Instruments.Bs200e.Tests`) que ubique `datos-locales/` y saltee la prueba si no existe; si la carpeta existe y falta un archivo, la prueba falla. La semilla del mapeo del doc 09 pasó a H6 (decisión de MATI, 02/12).
+- **Pruebas (DatosLocales):** tamaños 297, 289, 297 y 295 bytes de los mensajes del anexo A; los mismos separadores por segmento que los mocks; la sesión completa es la concatenación de los 4; ningún `0x0A`; los ACK del anexo B empiezan con `0x0B` y terminan con `0x1C 0x0D`. **Pruebas (mocks):** cantidad de mensajes, nada fuera de marco, ningún `0x0A`, segmentos `MSH`, `PID`, `OBR` y `OBX`, y los mismos separadores por segmento que el equipo real (20, 31, 48, 18).
+- **Terminado cuando:** esas pruebas pasan en la PC de MATI, y sin `datos-locales/` (por ejemplo, en una copia del repositorio sin esa carpeta) las `DatosLocales` aparecen salteadas y el resto pasa.
 
 ### H2. Marco y ACK (funciones puras)
 - Separador de mensajes por `<VT>`…`<FS><CR>` con búfer por conexión (R5). Constructor de ACK (R9, R13).
@@ -149,7 +149,8 @@ Los mocks ya están en el repositorio y `datos-locales/` se rearma desde Drive (
 - **Terminado cuando:** pasan las pruebas de durabilidad de 08 §2.2.
 
 ### H6. Catálogo y mapeo
-- Carga inicial desde el doc 09 (46 pruebas, variantes, tipo, verificado o no) y del catálogo de prácticas con el hepatograma.
+- Semilla del mapeo del doc 09 en git (son códigos de configuración, no datos de pacientes), en el formato que se decida al diseñar la tabla. Códigos como texto exacto (`015`, `022`).
+- Carga inicial desde esa semilla (46 pruebas, variantes, tipo, verificado o no) y del catálogo de prácticas con el hepatograma.
 - **Terminado cuando:** cada código del doc 09 resuelve a su determinación o a "sin verificar", y un código desconocido no falla.
 
 ### H7. Lector de protocolos PDF
