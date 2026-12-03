@@ -62,7 +62,7 @@ Las mismas ideas, aplicadas al front:
 - .NET 10 SDK, Windows 10/11 de 64 bits. Proyecto principal: `src/LabMiddleware.Host` (API REST + servicio de Windows).
 - Interfaz: **front React + TypeScript (Vite)** en `web/`, que consume la API del Host (D31). La API sirve el front compilado desde `src/LabMiddleware.Host/wwwroot`. Node.js LTS solo en la PC de desarrollo; nunca en LABO-05. Componentes MUI con el tema de docs/07 §1.1 (D32).
 - Contrato de la API: `api/openapi.json`, generado por el Host y versionado en git.
-- PostgreSQL **18** local para desarrollo (la misma versión mayor que en LABO-05), escuchando solo en `localhost`; cadena de conexión en `appsettings.Development.json` o en *user secrets*, nunca en el repositorio.
+- PostgreSQL **17** local para desarrollo (la misma versión mayor que en LABO-05; la 18 no está probada en Windows 10, ver docs/11 §1.1), escuchando solo en `localhost`; cadena de conexión en `appsettings.Development.json` o en *user secrets*, nunca en el repositorio.
 - Comandos backend: `dotnet build`, `dotnet test`, `dotnet run --project src/LabMiddleware.Host`.
 - Comandos front (desde H10, en `web/`): `npm install`, `npm run dev` (con *proxy* a la API local), `npm run lint`, `npm run test`, `npm run build` (deja el resultado en `wwwroot` del Host).
 - Simulador: `dotnet run --project tools/Bs200eSim -- <comando>` (ver doc 11, H4).
