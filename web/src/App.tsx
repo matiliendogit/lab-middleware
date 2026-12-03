@@ -1,0 +1,39 @@
+import AppBar from '@mui/material/AppBar'
+import Button from '@mui/material/Button'
+import Container from '@mui/material/Container'
+import Toolbar from '@mui/material/Toolbar'
+import Typography from '@mui/material/Typography'
+import { Link, Route, Routes } from 'react-router'
+import StatusBar from './components/StatusBar'
+import ProtocolDetailPage from './pages/ProtocolDetailPage'
+import ProtocolsPage from './pages/ProtocolsPage'
+import TrayPage from './pages/TrayPage'
+
+/** El armazón de todas las pantallas: menú, barra de estado y la pantalla elegida (doc 07 §2). */
+export default function App() {
+  return (
+    <>
+      <AppBar position="static" elevation={0}>
+        <Toolbar variant="dense">
+          <Typography variant="h6" component="h1" sx={{ mr: 4 }}>
+            Middleware de laboratorio
+          </Typography>
+          <Button color="inherit" component={Link} to="/">
+            Protocolos
+          </Button>
+          <Button color="inherit" component={Link} to="/bandeja">
+            Bandeja
+          </Button>
+        </Toolbar>
+      </AppBar>
+      <StatusBar />
+      <Container maxWidth="xl" sx={{ py: 2 }}>
+        <Routes>
+          <Route path="/" element={<ProtocolsPage />} />
+          <Route path="/protocolos/:number" element={<ProtocolDetailPage />} />
+          <Route path="/bandeja" element={<TrayPage />} />
+        </Routes>
+      </Container>
+    </>
+  )
+}
