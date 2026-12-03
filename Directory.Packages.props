@@ -16,6 +16,9 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
     <!-- Tablas y columnas en snake_case (raw_message, received_at), como en el doc 03. -->
     <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
+
+    <!-- Lector de PDF (Apache 2.0, doc 02 §6). Las pruebas usan su escritor para generar los PDF mock. -->
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
 
   <ItemGroup Label="Pruebas">
