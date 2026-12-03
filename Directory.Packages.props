@@ -7,6 +7,11 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
 
+  <ItemGroup Label="Producción">
+    <!-- Misma versión que el runtime de .NET 10 instalado. -->
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
+  </ItemGroup>
+
   <ItemGroup Label="Pruebas">
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <!-- NUnit 4 y no 5: la 5.0 salió en 09/2026 y NUnit.Analyzers todavía es de la línea 4. -->
