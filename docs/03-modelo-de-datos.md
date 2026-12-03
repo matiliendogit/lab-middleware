@@ -130,6 +130,14 @@ Columnas según la tabla de la sección 7 de la base (`OBR-2` código, `OBR-3` n
 | estado | text | aceptado / rechazado / en revisión |
 | motivo_rechazo | text | — |
 
+**Implementado en H7b (03/12)** como `pdf_document`:
+- **Columnas:** `file_name`, `original_path`, `sha256` (único), `size_bytes`, `modified_at`, `detected_at`, `copy_path`, `status`, `rejection_reasons`, `rejection_detail`, `warnings`, `protocol_number` y `order_json`.
+- **Copia:** `copy_path` es la ruta relativa en la carpeta local de copias (decisión de MATI). La purga de H12 tiene que borrar también esos archivos.
+- **Estado:** `Accepted` o `Rejected`. "En revisión" lo decide H8, que abre los casos.
+- **Rechazo:** `rejection_reasons` y `warnings` son `text[]` con los nombres de doc 05 §4.
+- **Extracción:** `extraccion` quedó como `order_json` (`jsonb`), con el pedido normalizado sin coordenadas, y sin DNI ni saldo. `protocol_number` está aparte para que el cruce lo busque.
+- **Permisos:** `lab_app` lee e inserta; `lab_purge` lee y borra.
+
 ## 4. Capa de interpretación
 
 ### `mapeo_prueba` (R27)
@@ -338,6 +346,7 @@ Los nombres de este documento son conceptuales; en la base van en inglés y en s
 | `practica_lis` (H6) | `lis_practice` | `LisPractice` |
 | `practica_item` (H6) | `lis_practice_item` | `LisPracticeItem` |
 | `mapeo_prueba` (H6) | `test_mapping` | `TestMapping` |
+| `documento_pdf` (H7b) | `pdf_document` | `PdfDocument` |
 
 El catálogo y el mapeo los carga la migración `AddTestCatalog` desde `Seed/bs200e-catalog.json` ([09](09-mapeo-codigos-bs200e.md) §4). Por ahora `lab_app` solo puede leerlos; editarlos desde la web, con auditoría, llega en H10. `lab_purge` no los toca, porque son configuración.
 

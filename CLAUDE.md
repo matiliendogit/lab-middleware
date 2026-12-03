@@ -73,6 +73,7 @@ Las mismas ideas, aplicadas al front:
 - Comandos front (desde H10, en `web/`): `npm install`, `npm run dev` (con *proxy* a la API local), `npm run lint`, `npm run test`, `npm run build` (deja el resultado en `wwwroot` del Host).
 - Simulador: `dotnet run --project tools/Bs200eSim -- <comando>` (ver doc 11, H4).
 - Datos de prueba reales: `datos-locales/` (ver `tests/mocks/README.md`).
+- Protocolos PDF (H7): sección `PdfFolder` de appsettings. En desarrollo, el Host lee `pdf-entrada` y copia a `pdf-copias`, las dos junto al programa (`bin/`, fuera de git). Solo toma los PDF modificados en las últimas 48 h. Los PDF mock de las pruebas se generan con `tests/Shared/Pdf` (copian los 2 ejemplos, con un DNI inventado). Ningún PDF va a git.
 
 ## Flujo de git
 
