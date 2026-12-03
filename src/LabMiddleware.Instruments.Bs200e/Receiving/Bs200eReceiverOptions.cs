@@ -30,6 +30,15 @@ public sealed class Bs200eReceiverOptions
     /// <summary>Carpeta del diario, en disco local. Si es relativa, se toma desde la carpeta del programa.</summary>
     public string JournalFolder { get; set; } = string.Empty;
 
+    /// <summary>
+    /// La carpeta del diario como ruta completa. Una ruta relativa se toma desde la carpeta del programa,
+    /// nunca desde el directorio actual. La usan el receptor y la ingesta, para que lean y escriban la misma.
+    /// </summary>
+    public string ResolveJournalFolder()
+    {
+        return Path.GetFullPath(JournalFolder, AppContext.BaseDirectory);
+    }
+
     /// <summary>Devuelve qué está mal en la configuración, en texto para el registro. Vacío si está bien.</summary>
     public List<string> FindErrors()
     {

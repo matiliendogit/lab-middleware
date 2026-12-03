@@ -1,5 +1,4 @@
 using System.Text;
-using LabMiddleware.Instruments.Bs200e.Framing;
 using LabMiddleware.Instruments.Bs200e.Journal;
 using LabMiddleware.Instruments.Bs200e.Tests.TestData;
 
@@ -108,6 +107,57 @@ public class MessageJournalTests
     }
 
     [Test]
+    public async Task ReadFrom_AnOffset_ReturnsOnlyTheLaterRecordsWithTheirPositions()
+    {
+        using var journal = new MessageJournal(_journalFolder, DeviceName);
+        JournalPosition first = await journal.AppendAsync(CreateRecord(BaseDocumentMessages.ControlMessage), CancellationToken.None);
+        JournalPosition second = await journal.AppendAsync(CreateRecord(BaseDocumentMessages.AckForMessage1), CancellationToken.None);
+
+        JournalReadResult result = JournalReader.ReadFrom(first.FilePath, second.Offset);
+
+        Assert.That(result.Entries.Select(entry => entry.Position), Is.EqualTo(new[] { second }));
+        Assert.That(result.NextOffset, Is.EqualTo(new FileInfo(first.FilePath).Length));
+    }
+
+    [Test]
+    public async Task Read_LineStillBeingWritten_IsNotReadNorCounted()
+    {
+        // La ingesta lee mientras el receptor escribe: una línea sin terminar queda para la próxima lectura.
+        JournalPosition position;
+        using (var journal = new MessageJournal(_journalFolder, DeviceName))
+        {
+            position = await journal.AppendAsync(CreateRecord(BaseDocumentMessages.ControlMessage), CancellationToken.None);
+        }
+
+        long completeLength = new FileInfo(position.FilePath).Length;
+        await File.AppendAllTextAsync(position.FilePath, "{\"receivedAt\":\"2026-12", Encoding.UTF8);
+
+        JournalReadResult result = JournalReader.Read(position.FilePath);
+
+        Assert.That(result.Entries, Has.Count.EqualTo(1));
+        Assert.That(result.UnreadableLineCount, Is.Zero);
+        Assert.That(result.NextOffset, Is.EqualTo(completeLength));
+    }
+
+    [Test]
+    public async Task Read_RecordOfAnOlderJournal_WithoutAckOrCloseReason_IsStillRead()
+    {
+        // Los diarios de desarrollo anteriores a H5b no tienen esos campos: se tienen que seguir leyendo.
+        string folder = Path.Combine(_journalFolder, DeviceName);
+        Directory.CreateDirectory(folder);
+        string path = Path.Combine(folder, "2026-12-02.jsonl");
+        const string OldLine =
+            "{\"receivedAt\":\"2026-12-02T10:30:15.123-03:00\",\"connectionId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\"," +
+            "\"remoteAddress\":\"127.0.0.1\",\"remotePort\":50123,\"kind\":\"Message\",\"bytes\":\"CwwN\"}\n";
+        await File.WriteAllTextAsync(path, OldLine, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+
+        JournalReadResult result = JournalReader.Read(path);
+
+        Assert.That(result.Entries.Single().Record.Ack, Is.Null);
+        Assert.That(result.UnreadableLineCount, Is.Zero);
+    }
+
+    [Test]
     public void Append_WhenTheFolderCannotBeCreated_Throws()
     {
         // Un archivo con el nombre de la carpeta del equipo: Windows no puede crear la carpeta.
@@ -127,7 +177,7 @@ public class MessageJournalTests
             ConnectionId: Guid.NewGuid(),
             RemoteAddress: "127.0.0.1",
             RemotePort: 50123,
-            Kind: MllpChunkKind.Message,
+            Kind: JournalRecordKind.Message,
             Bytes: bytes);
     }
 }

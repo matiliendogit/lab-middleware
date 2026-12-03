@@ -1,7 +1,7 @@
 using System.Net.Sockets;
 using LabMiddleware.Instruments.Bs200e.Framing;
 
-namespace LabMiddleware.Instruments.Bs200e.Tests.TestData;
+namespace LabMiddleware.TestSupport;
 
 /// <summary>
 /// Lee los ACK que manda el receptor, como lo haría el equipo. Varios ACK pueden llegar en una

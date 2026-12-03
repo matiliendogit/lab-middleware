@@ -19,11 +19,17 @@ public sealed class MessageJournal : IDisposable
 
     public MessageJournal(string journalFolder, string deviceName)
     {
-        _deviceFolder = Path.Combine(journalFolder, deviceName);
+        _deviceFolder = GetDeviceFolder(journalFolder, deviceName);
     }
 
     /// <summary>Carpeta donde quedan los archivos de este equipo.</summary>
     public string DeviceFolder => _deviceFolder;
+
+    /// <summary>La carpeta de un equipo dentro de la carpeta del diario. La usan el diario y la ingesta.</summary>
+    public static string GetDeviceFolder(string journalFolder, string deviceName)
+    {
+        return Path.Combine(journalFolder, deviceName);
+    }
 
     /// <summary>
     /// Agrega un registro y no vuelve hasta que está en el disco. Si falla, tira la excepción:
