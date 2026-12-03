@@ -68,6 +68,7 @@ Las mismas ideas, aplicadas al front:
   - El Host lee `ConnectionStrings:LabMiddleware` (rol `lab_app`) de *user secrets*.
   - `database.local.json`, en la raíz y fuera de git (`*.local.json`), tiene las cadenas de los tres roles para desarrollo (`development`) y pruebas (`test`).
 - Migraciones (EF Core, decisión de MATI del 03/12): siempre con el rol dueño `lab_owner`, nunca desde el servicio. `dotnet tool restore` una vez; `dotnet ef migrations add <Nombre> --project src/LabMiddleware.Persistence --output-dir Migrations` para crear una; `tools/dev/Update-DevDatabase.ps1` para aplicarlas a la base de desarrollo (las pruebas preparan la suya solas).
+- Catálogo de prácticas y mapeo de pruebas (H6): la semilla es `src/LabMiddleware.Persistence/Seed/bs200e-catalog.json` y la carga la migración `AddTestCatalog` una sola vez. Antes de producción, para cambiarla: editar el JSON (las pruebas de `CatalogSeedTests` lo comparan con el doc 09) y recrear la base de desarrollo. Una vez en producción, los cambios se hacen desde la web (H10), nunca editando el JSON.
 - Comandos backend: `dotnet build`, `dotnet test`, `dotnet run --project src/LabMiddleware.Host`.
 - Comandos front (desde H10, en `web/`): `npm install`, `npm run dev` (con *proxy* a la API local), `npm run lint`, `npm run test`, `npm run build` (deja el resultado en `wwwroot` del Host).
 - Simulador: `dotnet run --project tools/Bs200eSim -- <comando>` (ver doc 11, H4).

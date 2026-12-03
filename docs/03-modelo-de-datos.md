@@ -156,6 +156,11 @@ Columnas según la tabla de la sección 7 de la base (`OBR-2` código, `OBR-3` n
 
 Lista completa de los 46 códigos del equipo en [09](09-mapeo-codigos-bs200e.md) **[Hecho]**. El 86 de albúmina vino de un control, no de un paciente (09 §3.1).
 
+**Implementado en H6 (03/12)** como `test_mapping`, con solo las columnas de identificación (decisión de MATI): `test_code`, `test_name`, `variant`, `kind`, `practice_code`, `panel_item`, `is_verified` e `is_active`. Diferencias con esta tabla:
+- **El mapeo apunta a la determinación:** a la práctica, y al ítem si es un panel. Así varias variantes van a la misma determinación. Reemplaza a `practica_item.mapeo_prueba_id`, que con variantes tendría que apuntar a varias pruebas.
+- **Columnas que llegan después:** `unidad_mostrar`, `factor_conversion_unidad`, `decimales` y `metodo_redondeo` en H10, cuando se formatean los valores. `se_transmite` y `orden_en_hoja` no se crean: hoy todas las pruebas se transmiten, y el orden de la hoja es el del PDF ([07](07-interfaz-y-salida.md) §3.3).
+- **El equipo** va por `device_id`; su puerto y sus IP están en appsettings (D29).
+
 ### `practica_lis` y `practica_item` (catálogo)
 
 Agregado el 30/11 al ver que el protocolo trae **paneles** y prácticas administrativas ([05](05-entrada-de-protocolos-pdf.md) §5).
@@ -179,6 +184,8 @@ Agregado el 30/11 al ver que el protocolo trae **paneles** y prácticas administ
 | regla_validez | text | Condición informativa del laboratorio (LDL calculada: TG < 150 y 70 < LDL < 120, límites excluidos, como en [06](06-cruce-y-asignacion.md) §6bis y Q18; Ca corregido: albúmina < 4) **[Lab]**. Se evalúa solo para **mostrar un aviso**, nunca para ocultar o reemplazar un valor |
 
 Una práctica simple tiene un solo ítem. Una administrativa, ninguno. Un código del PDF que no está en el catálogo se guarda igual y genera aviso.
+
+**Implementado en H6 (03/12)** como `lis_practice` (`code`, `name`, `kind`, `active`) y `lis_practice_item` (`practice_code`, `name`, `item_order`). Por ahora `lis_practice_item` guarda solo los ítems de los paneles: una práctica simple es su propia determinación, así que no tiene fila de ítem. `codigo_lis_item` no se crea porque no se conoce ninguno. `calculada` ya está en el mapeo como el tipo de la prueba. `operandos` y `regla_validez` llegan en H8 o H9, cuando se usen.
 
 ### `muestra_equipo`
 
@@ -328,6 +335,11 @@ Los nombres de este documento son conceptuales; en la base van en inglés y en s
 | `mensaje_crudo` | `raw_message` | `RawMessage` |
 | `resultado_recibido` | `received_result` | `ReceivedResult` |
 | `control_recibido` | `received_quality_control` | `ReceivedQualityControl` |
+| `practica_lis` (H6) | `lis_practice` | `LisPractice` |
+| `practica_item` (H6) | `lis_practice_item` | `LisPracticeItem` |
+| `mapeo_prueba` (H6) | `test_mapping` | `TestMapping` |
+
+El catálogo y el mapeo los carga la migración `AddTestCatalog` desde `Seed/bs200e-catalog.json` ([09](09-mapeo-codigos-bs200e.md) §4). Por ahora `lab_app` solo puede leerlos; editarlos desde la web, con auditoría, llega en H10. `lab_purge` no los toca, porque son configuración.
 
 Las columnas siguen el mismo criterio (`recibido_en` → `received_at`, `msh10` → `message_control_id`, `msh7_texto` → `device_time_text`, `msh16` → `result_type`, `obx3_codigo` → `test_code`). Ninguna clave foránea borra en cascada: la purga (H12) borra cada tabla a propósito.
 

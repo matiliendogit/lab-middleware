@@ -175,6 +175,15 @@ Se divide en dos partes (03/12), cada una con su rama y su merge. **Decisiones d
 - Semilla del mapeo del doc 09 en git (son códigos de configuración, no datos de pacientes), en el formato que se decida al diseñar la tabla. Códigos como texto exacto (`015`, `022`).
 - Carga inicial desde esa semilla (46 pruebas, variantes, tipo, verificado o no) y del catálogo de prácticas con el hepatograma.
 - **Terminado cuando:** cada código del doc 09 resuelve a su determinación o a "sin verificar", y un código desconocido no falla.
+- **Decisiones de MATI (03/12):**
+  - semilla en JSON (`src/LabMiddleware.Persistence/Seed/bs200e-catalog.json`), que carga la migración `AddTestCatalog`;
+  - todas las variantes activas;
+  - solo datos de identificación: unidades, decimales y redondeo llegan en H10.
+- **Resultado (03/12):**
+  - En el dominio, `TestCatalog.Resolve` (`Domain/Catalog`) da la prueba mapeada por texto exacto, o "sin mapeo" con una sugerencia si un código mapeado difiere solo en ceros a la izquierda. En persistencia, `TestCatalogReader` arma ese catálogo desde la base.
+  - 77 pruebas nuevas: las 46 filas del doc 09 contra la semilla, los tipos de prueba, la validación de la semilla, la lectura desde la base y los permisos. `lab_app` solo puede leer el catálogo.
+  - En la base de desarrollo quedaron 46 pruebas (21 verificadas), 38 prácticas y 8 ítems.
+  - El doc 10 decía 18 pruebas sin verificar; son 25.
 
 ### H7. Lector de protocolos PDF
 - Sondeo de carpeta, estabilidad, copia local, hash, lectura por rótulos, validación estricta, rechazo con motivo ([05](05-entrada-de-protocolos-pdf.md)).

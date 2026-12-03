@@ -113,3 +113,12 @@ Aparecen en las capturas **[Hecho]** y sirven para pendientes de la base:
 Cada fila de §1 es una fila de `mapeo_prueba` ([03](03-modelo-de-datos.md)), con `codigo_equipo` como texto exacto, la variante como marca libre (`biotecnica`, `wiener`, `gt_lab`) y el tipo (medida, calculada por el equipo, dato tipeado). La columna "Determinación del LIS" va al catálogo de prácticas ([05](05-entrada-de-protocolos-pdf.md) §5). Las filas "sin verificar" se cargan con la regla general (D28). Si la práctica del protocolo no coincide, el resultado llega igual, queda en "sin asignar" y no se pierde.
 
 Unidades y decimales: solo se conocen por mensajes reales para GLU (g/L), GOT y GPT (U/L) **[Hecho]**, y por los informes del LIS para algunas otras ([05](05-entrada-de-protocolos-pdf.md) §8). El resto se completa con la configuración de cada prueba en el equipo (pantalla *Parámetr*) **[Pendiente]**.
+
+**Implementado en H6 (03/12).** Decisiones de MATI: la semilla va en JSON en git, la carga la migración `AddTestCatalog` una sola vez, todas las variantes quedan activas hasta que la web (H10) permita cambiarlas, y por ahora solo se cargan los datos de identificación (unidades, decimales y redondeo llegan en H10).
+
+- **Semilla:** `src/LabMiddleware.Persistence/Seed/bs200e-catalog.json`. Tiene las 46 filas de §1 en su orden y 38 prácticas: las 30 de destino (29 simples y el hepatograma 481) y las 8 de los PDF de ejemplo que el BS-200E no hace (546 con Na y K, 168, 05, 475, 711, 1070, y 001 y 1001 como administrativas).
+- **Variante:** `biotecnica` en las filas "base" (D22), `wiener`, `gt_lab` [Supuesto] y vacía en las filas "—".
+- **Tipo:** `Measured`, `CalculatedByDevice`, `TypedInDevice` o `Unknown`. Prot 24 hs queda `Unknown`, como dice la tabla.
+- **Verificado:** 21 de 46. Son las 7 prácticas de los ejemplos con sus variantes Wiener, y los ítems del hepatograma con las suyas. Las otras 25 se cargaron por la regla general.
+- **LDL:** las tres filas (1040, 10401 y 10402) van a la práctica **1040** por la regla general, sin verificar, porque esta tabla no da el código de la determinación LDL.
+- **Prueba:** `CatalogSeedTests` compara la semilla con esta tabla, fila por fila.
