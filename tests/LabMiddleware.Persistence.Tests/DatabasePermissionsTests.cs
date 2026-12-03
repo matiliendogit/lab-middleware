@@ -55,6 +55,28 @@ public class DatabasePermissionsTests
         Assert.That(exception?.SqlState, Is.EqualTo(PostgresErrorCodes.InsufficientPrivilege));
     }
 
+    // H9a: las versiones del valor y la auditoría son de solo agregado (doc 03 §4 y §5).
+    [TestCase("UPDATE result_value_version SET is_doubtful = true")]
+    [TestCase("DELETE FROM result_value_version")]
+    [TestCase("UPDATE audit_event SET action = 'x'")]
+    [TestCase("DELETE FROM audit_event")]
+    public void AppRole_CannotChangeEditsOrAudit(string sql)
+    {
+        PostgresException? exception = Assert.ThrowsAsync<PostgresException>(
+            () => ExecuteAsync(DatabaseSetUp.Connections.App, sql));
+
+        Assert.That(exception?.SqlState, Is.EqualTo(PostgresErrorCodes.InsufficientPrivilege));
+    }
+
+    [TestCase("DELETE FROM result_value_version")]
+    [TestCase("DELETE FROM audit_event")]
+    public async Task PurgeRole_CanDeleteEditsAndAudit(string sql)
+    {
+        int deleted = await ExecuteAsync(DatabaseSetUp.Connections.Purge, sql);
+
+        Assert.That(deleted, Is.Zero);
+    }
+
     [Test]
     public void AppRole_CannotChangeTheSchema()
     {

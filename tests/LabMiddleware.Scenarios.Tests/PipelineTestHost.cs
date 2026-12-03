@@ -1,4 +1,5 @@
 using LabMiddleware.Application.Cross;
+using LabMiddleware.Application.Editing;
 using LabMiddleware.Domain.Protocols;
 using LabMiddleware.Instruments.Bs200e.Ingestion;
 using LabMiddleware.Orders.Pdf.Ingestion;
@@ -42,7 +43,16 @@ internal sealed class PipelineTestHost : IAsyncDisposable
 
         // El cruce usa el reloj del receptor: así la espera del protocolo se mide contra la hora de llegada.
         _cross = new CrossWorker(new CrossStore(factory, receiver.Clock), new CrossOptions(), receiver.Clock, NullLogger<CrossWorker>.Instance);
+
+        // Las acciones del operador (H9), como las va a llamar la API (H10).
+        var editStore = new EditStore(factory, receiver.Clock);
+        Values = new ResultValueEditor(editStore);
+        Reviews = new ReviewActions(editStore, Values);
     }
+
+    public ResultValueEditor Values { get; }
+
+    public ReviewActions Reviews { get; }
 
     public FixedTimeProvider Clock => _receiver.Clock;
 
@@ -124,6 +134,41 @@ internal sealed class PipelineTestHost : IAsyncDisposable
     {
         await using LabDbContext db = TestDatabase.CreateContext(DatabaseSetUp.Connections.Owner);
         await db.TestMappings.Where(m => m.TestCode == testCode).ExecuteUpdateAsync(update => update.SetProperty(m => m.IsActive, isActive));
+    }
+
+    /// <summary>Una determinación del protocolo, con su versión y su elegido (H9).</summary>
+    public static async Task<ProtocolDetermination> DeterminationAsync(string protocolNumber, string practiceCode, string? panelItem = null)
+    {
+        await using LabDbContext db = TestDatabase.CreateContext(DatabaseSetUp.Connections.Owner);
+        return await db.ProtocolDeterminations
+            .Where(d => d.PracticeCode == practiceCode && d.PanelItem == panelItem)
+            .Where(d => db.Protocols.Any(p => p.Id == d.ProtocolId && p.Number == protocolNumber))
+            .SingleAsync();
+    }
+
+    /// <summary>El valor recibido de un resultado, para verificar que ninguna edición lo cambió.</summary>
+    public static async Task<decimal?> ReceivedValueAsync(long resultId)
+    {
+        await using LabDbContext db = TestDatabase.CreateContext(DatabaseSetUp.Connections.Owner);
+        return await db.ReceivedResults.Where(r => r.Id == resultId).Select(r => r.ValueDecimal).SingleAsync();
+    }
+
+    /// <summary>Las acciones auditadas, en orden.</summary>
+    public static async Task<List<string>> AuditActionsAsync()
+    {
+        await using LabDbContext db = TestDatabase.CreateContext(DatabaseSetUp.Connections.Owner);
+        return await db.AuditEvents.OrderBy(e => e.Id).Select(e => e.Action).ToListAsync();
+    }
+
+    /// <summary>Un resumen (md5) de todas las filas de la capa inmutable: si una edición la tocara, cambiaría.</summary>
+    public static async Task<string> ImmutableLayerHashAsync()
+    {
+        await using LabDbContext db = TestDatabase.CreateContext(DatabaseSetUp.Connections.Owner);
+        return await db.Database
+            .SqlQueryRaw<string>(
+                "SELECT md5(coalesce((SELECT string_agg(m::text, '|' ORDER BY m.id) FROM raw_message m), '')"
+                + " || coalesce((SELECT string_agg(r::text, '|' ORDER BY r.id) FROM received_result r), '')) AS \"Value\"")
+            .SingleAsync();
     }
 
     public async ValueTask DisposeAsync()
