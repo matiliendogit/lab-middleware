@@ -59,4 +59,16 @@ public sealed class ReviewCase
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset? ClosedAt { get; set; }
+
+    /// <summary>"System" o "Operator"; null mientras está abierto.</summary>
+    public string? ClosedBy { get; set; }
+
+    /// <summary>Qué se decidió, en texto (doc 03 <c>resolucion</c>).</summary>
+    public string? Resolution { get; set; }
+
+    /// <summary>Quién lo cerró, opcional (D12).</summary>
+    public string? Operator { get; set; }
+
+    /// <summary>La versión de la fila (xmin de PostgreSQL): si cambió desde que la vio el operador, hay conflicto.</summary>
+    public uint Version { get; set; }
 }

@@ -14,5 +14,10 @@ internal sealed class ProtocolDeterminationConfiguration : IEntityTypeConfigurat
         determination.HasIndex(d => new { d.ProtocolId, d.PracticeCode, d.PanelItem });
 
         determination.Property(d => d.State).HasConversion<string>();
+
+        // Escenario 11: xmin cambia con cada UPDATE; si no coincide con el que vio el operador, no se guarda.
+        determination.Property(d => d.Version).IsRowVersion();
+
+        determination.HasOne<ReceivedResult>().WithMany().HasForeignKey(d => d.ChosenResultId).OnDelete(DeleteBehavior.Restrict);
     }
 }
