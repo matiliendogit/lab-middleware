@@ -4,4 +4,9 @@
     <ProjectReference Include="..\LabMiddleware.Application\LabMiddleware.Application.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Para registrar conexiones y errores del receptor sin depender del Host. -->
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
 </Project>
