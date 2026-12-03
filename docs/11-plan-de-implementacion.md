@@ -161,9 +161,15 @@ Se divide en dos partes (03/12), cada una con su rama y su merge. **Decisiones d
 - **Pruebas H5a** (`tests/LabMiddleware.Persistence.Tests`, categoría `BaseDeDatos`): lo guardado se lee igual (bytes, `015`, `0,85` exacto con es-AR, el instante de llegada); guardar dos veces la misma posición deja una fila; el control va a su tabla (R15); el pedazo se guarda sin resultados; conexiones (cierre, "sin cierre registrado", repetir eventos); el rol de aplicación no puede editar, borrar ni cambiar el esquema, y el de purga sí puede borrar.
 - **Resultado (03/12):** 38 pruebas nuevas en verde; migración aplicada a la base de desarrollo con `tools/dev/Update-DevDatabase.ps1`.
 
-**H5b. Ingesta desde el diario.** Cola interna diario → núcleo; idempotencia por archivo y posición; recuperación al arrancar.
-- **Pruebas:** cortar el proceso entre el ACK y la base, reiniciar y verificar que el mensaje se procesa una sola vez; base detenida durante la recepción, los ACK siguen saliendo (08 §2.2).
+**H5b. Ingesta desde el diario.** Cola interna diario → núcleo; idempotencia por archivo y posición; recuperación al arrancar. La cola es el diario mismo, leído cada 1 s (doc 02 §4); el ACK y los eventos de conexión van en el diario (doc 04 §1 y §2.2).
+- **Pruebas:** cortar el proceso entre el ACK y la base, reiniciar y verificar que el mensaje se procesa una sola vez; base detenida durante la recepción, los ACK siguen saliendo (08 §2.2). En `tests/LabMiddleware.Scenarios.Tests` (`DurabilityTests`, con su propia base `lab_middleware_test_scenarios`) más pruebas de la ingesta, el conversor y el diario sin base en `LabMiddleware.Instruments.Bs200e.Tests`.
 - **Terminado cuando (todo H5):** pasan las pruebas de durabilidad de 08 §2.2.
+- **Resultado (03/12, PC de desarrollo):**
+  - 334 pruebas en verde, estables en 3 corridas; sin `database.local.json` las de base se saltean.
+  - **De punta a punta con el Host:** los 4 mensajes del anexo A recibieron ACK y quedaron en la base con bytes idénticos a los archivos, con su ACK y la conexión cerrada como "cierre remoto".
+  - **Corte con la base caída:** con la base inalcanzable, el mock 01 recibió 12 ACK (2,9 a 4,6 ms salvo el primero) y no se guardó nada. Después se cortó el Host con `Stop-Process -Force`; al arrancarlo de nuevo quedaron los 12 mensajes, una sola vez, y siguieron siendo 12 después de otro reinicio. La base se hizo inalcanzable apuntando el Host a un puerto sin servidor, porque detener el servicio de PostgreSQL pide permiso de administrador.
+  - **`replay` de los 3 `crudo_*.bin` reales:** los 6 mensajes quedaron guardados (5 resultados y el control del 5/11).
+  - **Pendiente para H13:** con la base caída, EF Core registra su propio error en cada reintento (cada 5 s), además del aviso único de la ingesta. Se ajusta al configurar el registro en archivos.
 
 ### H6. Catálogo y mapeo
 - Semilla del mapeo del doc 09 en git (son códigos de configuración, no datos de pacientes), en el formato que se decida al diseñar la tabla. Códigos como texto exacto (`015`, `022`).

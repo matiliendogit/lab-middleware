@@ -151,6 +151,8 @@ sequenceDiagram
 
 **Recuperación.** Al iniciar, el sistema compara el diario con la base: todo mensaje del diario que no figure en la base se vuelve a procesar. El procesamiento es idempotente por (archivo de diario, posición). Así, si el proceso se cae entre el ACK y la base, no se pierde nada.
 
+**Implementado en H5b (03/12):** la "cola interna" es el diario mismo. `Bs200eJournalIngestion` (`Instruments.Bs200e/Ingestion`) lo lee cada 1 s y guarda lo nuevo con `IReceivedMessageStore`; al arrancar vuelve a recorrer todos los archivos y la base saltea lo que ya tiene (índice único por equipo, archivo y posición). Si la base no responde, reintenta cada 5 s desde el mismo lugar. Así el flujo normal, la recuperación y la puesta al día después de una caída son el mismo código, y el receptor no conoce ni espera a la ingesta.
+
 ## 5. Despliegue y red
 
 ### 5.1 Despliegue
@@ -247,7 +249,7 @@ Como la recepción y la API (que sirve el front) comparten proceso (D2):
 
 - El adaptador corre en su propio hilo de ejecución y no espera nada del núcleo.
 - Una excepción en el núcleo o la web no detiene al adaptador.
-- La cola interna tiene límite: si se llena, la recepción sigue escribiendo al diario y confirmando; el núcleo se pone al día leyendo el diario.
+- La cola interna tiene límite: si se llena, la recepción sigue escribiendo al diario y confirmando; el núcleo se pone al día leyendo el diario. **Desde H5b** no hay cola en memoria: el diario es la cola y la ingesta lo lee a su ritmo (§4), así que no hay nada que se llene.
 - Si en algún momento la web pesa o falla más de lo aceptable, el adaptador más el diario se separan como un servicio propio. La frontera ya es el diario, así que no se rehace nada.
 
 ## 7. Cómo crece

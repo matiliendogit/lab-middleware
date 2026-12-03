@@ -46,9 +46,7 @@ public sealed class Bs200eTcpReceiver : IDisposable
         _timeProvider = timeProvider;
         _logger = logger;
 
-        // Una ruta relativa se toma desde la carpeta del programa, nunca desde el directorio actual.
-        string journalFolder = Path.GetFullPath(options.JournalFolder, AppContext.BaseDirectory);
-        _journal = new MessageJournal(journalFolder, DeviceName);
+        _journal = new MessageJournal(options.ResolveJournalFolder(), DeviceName);
     }
 
     /// <summary>Puerto en el que quedó escuchando. Sirve cuando se configuró 0 (pruebas).</summary>
@@ -66,10 +64,14 @@ public sealed class Bs200eTcpReceiver : IDisposable
             DeviceName, _options.ListenAddress, Port, _journal.DeviceFolder);
     }
 
-    /// <summary>Acepta conexiones hasta que se cancela. Cada conexión se atiende por separado.</summary>
+    /// <summary>
+    /// Acepta conexiones hasta que se cancela. Cada conexión se atiende por separado. Al detenerse espera que
+    /// las conexiones terminen de guardar lo pendiente y su cierre en el diario.
+    /// </summary>
     public async Task RunAsync(CancellationToken stoppingToken)
     {
         TcpListener listener = GetStartedListener();
+        var connectionTasks = new List<Task>();
 
         try
         {
@@ -77,8 +79,9 @@ public sealed class Bs200eTcpReceiver : IDisposable
             {
                 TcpClient client = await listener.AcceptTcpClientAsync(stoppingToken);
 
-                // No se espera: cada conexión corre sola. HandleClientAsync atrapa y registra sus propios errores.
-                _ = HandleClientAsync(client, stoppingToken);
+                // No se espera acá: cada conexión corre sola. HandleClientAsync atrapa y registra sus propios errores.
+                connectionTasks.RemoveAll(task => task.IsCompleted);
+                connectionTasks.Add(HandleClientAsync(client, stoppingToken));
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -88,6 +91,7 @@ public sealed class Bs200eTcpReceiver : IDisposable
         finally
         {
             listener.Stop();
+            await Task.WhenAll(connectionTasks);
         }
     }
 
@@ -132,16 +136,18 @@ public sealed class Bs200eTcpReceiver : IDisposable
             ReplacePreviousConnection(connectionCancellation);
             ConfigureKeepAlive(client.Client);
 
+            // R3: la apertura y el cierre quedan en el diario, y de ahí llegan a la base por la ingesta.
             _logger.LogInformation(
                 "Conexión {ConnectionId} abierta desde {Address}:{Port}.",
                 connection.Id, connection.Address, connection.Port);
+            await SaveConnectionEventAsync(connection, JournalRecordKind.ConnectionOpened, closeReason: null);
 
             string closeReason = await ReceiveUntilClosedAsync(client.GetStream(), connection, stoppingToken, connectionCancellation.Token);
 
             ForgetConnection(connectionCancellation);
 
-            // R3: cada cierre queda registrado con su motivo.
             _logger.LogInformation("Conexión {ConnectionId} cerrada: {Reason}.", connection.Id, closeReason);
+            await SaveConnectionEventAsync(connection, JournalRecordKind.ConnectionClosed, closeReason);
         }
     }
 
@@ -195,48 +201,80 @@ public sealed class Bs200eTcpReceiver : IDisposable
         }
     }
 
-    /// <summary>Primero el diario, después el ACK. Si el diario falla, no hay ACK (R12).</summary>
+    /// <summary>
+    /// Primero se arma el ACK, después se guarda el pedazo con su ACK en el diario y recién entonces se manda
+    /// (decisión de MATI, 03/12). Si el diario falla, no hay ACK (R12). <paramref name="stream"/> es null cuando
+    /// la conexión ya se cerró: se guarda lo pendiente sin responder.
+    /// </summary>
     private async Task ProcessChunkAsync(
         MllpChunk chunk, ConnectionInfo connection, NetworkStream? stream, CancellationToken cancellationToken)
     {
-        bool isSaved = await TrySaveToJournalAsync(chunk, connection);
-        if (!isSaved)
+        DateTimeOffset receivedAt = _timeProvider.GetLocalNow();
+        byte[]? ack = stream is null ? null : BuildAckOrNull(chunk, receivedAt, connection);
+
+        var record = new JournalRecord(
+            receivedAt,
+            connection.Id,
+            connection.Address,
+            connection.Port,
+            JournalRecordKinds.FromChunk(chunk.Kind),
+            chunk.Bytes,
+            ack);
+
+        bool isSaved = await TrySaveToJournalAsync(record, connection);
+        if (!isSaved || ack is null || stream is null)
         {
             return;
         }
 
+        // R13: el ACK completo, con su marco, en una sola escritura.
+        await stream.WriteAsync(ack, cancellationToken);
+    }
+
+    /// <summary>El ACK que corresponde, con la hora de llegada; null si no se responde (R10). Registra por qué.</summary>
+    private byte[]? BuildAckOrNull(MllpChunk chunk, DateTimeOffset receivedAt, ConnectionInfo connection)
+    {
         if (!chunk.IsCompleteMessage)
         {
             _logger.LogWarning(
-                "Conexión {ConnectionId}: {Length} bytes guardados como pedazo ({Kind}), sin ACK.",
+                "Conexión {ConnectionId}: {Length} bytes recibidos como pedazo ({Kind}), sin ACK.",
                 connection.Id, chunk.Bytes.Length, chunk.Kind);
-            return;
+            return null;
         }
 
         if (!MshHeader.TryRead(chunk.Bytes, out MshHeader? header) || !header.ShouldAcknowledge)
         {
             // R10: solo se responde a ORU^R01 con número de mensaje. Queda guardado para revisión.
             _logger.LogWarning(
-                "Conexión {ConnectionId}: mensaje guardado sin ACK (tipo '{MessageType}', número '{ControlId}').",
+                "Conexión {ConnectionId}: mensaje sin ACK (tipo '{MessageType}', número '{ControlId}').",
                 connection.Id, header?.MessageType, header?.MessageControlId);
-            return;
+            return null;
         }
 
-        if (stream is null)
-        {
-            return;
-        }
-
-        // R13: el ACK completo, con su marco, en una sola escritura.
-        byte[] ack = AckBuilder.Build(header, _timeProvider.GetLocalNow().DateTime);
-        await stream.WriteAsync(ack, cancellationToken);
+        return AckBuilder.Build(header, receivedAt.DateTime);
     }
 
-    private async Task<bool> TrySaveToJournalAsync(MllpChunk chunk, ConnectionInfo connection)
+    /// <summary>
+    /// Guarda la apertura o el cierre de una conexión. Si el diario falla, se registra y la conexión sigue:
+    /// lo que no puede pasar es confirmar un mensaje sin guardarlo, y eso lo cuida <see cref="ProcessChunkAsync"/>.
+    /// </summary>
+    private async Task SaveConnectionEventAsync(ConnectionInfo connection, JournalRecordKind kind, string? closeReason)
     {
         var record = new JournalRecord(
-            _timeProvider.GetLocalNow(), connection.Id, connection.Address, connection.Port, chunk.Kind, chunk.Bytes);
+            _timeProvider.GetLocalNow(),
+            connection.Id,
+            connection.Address,
+            connection.Port,
+            kind,
+            Bytes: [],
+            Ack: null,
+            CloseReason: closeReason);
 
+        await TrySaveToJournalAsync(record, connection);
+    }
+
+    private async Task<bool> TrySaveToJournalAsync(JournalRecord record, ConnectionInfo connection)
+    {
         try
         {
             // Sin cancelación: una escritura a medias dejaría una línea cortada en el diario.
@@ -248,8 +286,8 @@ public sealed class Bs200eTcpReceiver : IDisposable
             // R12: no se confirma nunca un mensaje cuyos bytes no quedaron guardados.
             _logger.LogError(
                 exception,
-                "Conexión {ConnectionId}: no se pudo escribir el diario. {Length} bytes sin guardar y sin ACK.",
-                connection.Id, chunk.Bytes.Length);
+                "Conexión {ConnectionId}: no se pudo escribir el diario. Registro {Kind} de {Length} bytes sin guardar y sin ACK.",
+                connection.Id, record.Kind, record.Bytes.Length);
             return false;
         }
     }

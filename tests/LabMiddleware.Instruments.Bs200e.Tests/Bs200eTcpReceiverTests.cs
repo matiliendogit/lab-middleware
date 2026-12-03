@@ -51,10 +51,10 @@ public class Bs200eTcpReceiverTests
         using TcpClient client = await host.ConnectAsync();
         await SendAndWaitForAcksAsync(client, mock, expectedAcks: 12);
 
-        JournalReadResult journal = host.ReadJournal();
+        List<JournalEntry> received = host.ReadReceivedRecords();
 
-        Assert.That(journal.Entries.Select(entry => entry.Record.Kind), Is.All.EqualTo(MllpChunkKind.Message));
-        Assert.That(journal.Entries.Select(entry => entry.Record.Bytes), Is.EqualTo(FramedMessageReader.SplitIntoMessages(mock)));
+        Assert.That(received.Select(entry => entry.Record.Kind), Is.All.EqualTo(JournalRecordKind.Message));
+        Assert.That(received.Select(entry => entry.Record.Bytes), Is.EqualTo(FramedMessageReader.SplitIntoMessages(mock)));
     }
 
     [Test]
@@ -83,9 +83,9 @@ public class Bs200eTcpReceiverTests
         using TcpClient client = await host.ConnectAsync();
         await SendAndWaitForAcksAsync(client, data, expectedAcks: 1);
 
-        JournalReadResult journal = host.ReadJournal();
+        List<JournalEntry> received = host.ReadReceivedRecords();
 
-        Assert.That(journal.Entries.Select(entry => entry.Record.Kind), Is.EqualTo(new[] { MllpChunkKind.OutsideFrame, MllpChunkKind.Message }));
+        Assert.That(received.Select(entry => entry.Record.Kind), Is.EqualTo(new[] { JournalRecordKind.OutsideFrame, JournalRecordKind.Message }));
     }
 
     [Test]
@@ -101,8 +101,8 @@ public class Bs200eTcpReceiverTests
         await stream.WriteAsync(message);
 
         Assert.That(await acks.ReadNextAsync(NoAckTimeout), Is.Null);
-        JournalReadResult journal = await host.WaitForJournalEntriesAsync(1);
-        Assert.That(journal.Entries.Single().Record.Bytes, Is.EqualTo(message));
+        List<JournalEntry> received = await host.WaitForReceivedRecordsAsync(1);
+        Assert.That(received.Single().Record.Bytes, Is.EqualTo(message));
     }
 
     [Test]
@@ -188,10 +188,68 @@ public class Bs200eTcpReceiverTests
             await client.GetStream().WriteAsync(unclosedMessage);
         }
 
-        JournalReadResult journal = await host.WaitForJournalEntriesAsync(1);
+        List<JournalEntry> received = await host.WaitForReceivedRecordsAsync(1);
 
-        Assert.That(journal.Entries.Single().Record.Kind, Is.EqualTo(MllpChunkKind.UnclosedAtEnd));
-        Assert.That(journal.Entries.Single().Record.Bytes, Is.EqualTo(unclosedMessage));
+        Assert.That(received.Single().Record.Kind, Is.EqualTo(JournalRecordKind.UnclosedAtEnd));
+        Assert.That(received.Single().Record.Bytes, Is.EqualTo(unclosedMessage));
+    }
+
+    [Test]
+    public async Task Receiver_Journal_StartsWithTheOpeningAndEndsWithTheCloseAndItsReason()
+    {
+        // R3: apertura y cierre quedan en el diario, y de ahí van a la base (H5b).
+        await using ReceiverTestHost host = ReceiverTestHost.Start();
+        using (TcpClient client = await host.ConnectAsync())
+        {
+            await SendAndWaitForAcksAsync(client, FirstRoutineMessage(), expectedAcks: 1);
+        }
+
+        JournalReadResult journal = await host.WaitForConnectionClosedAsync();
+
+        JournalRecordKind[] expectedKinds = [JournalRecordKind.ConnectionOpened, JournalRecordKind.Message, JournalRecordKind.ConnectionClosed];
+        Assert.That(journal.Entries.Select(entry => entry.Record.Kind), Is.EqualTo(expectedKinds));
+        Assert.That(journal.Entries[^1].Record.CloseReason, Is.EqualTo("cierre remoto"));
+    }
+
+    [Test]
+    public async Task Receiver_NewConnection_SavesThePreviousCloseAsReplaced()
+    {
+        await using ReceiverTestHost host = ReceiverTestHost.Start();
+        using TcpClient first = await host.ConnectAsync();
+        await SendAndWaitForAcksAsync(first, FirstRoutineMessage(), expectedAcks: 1);
+
+        using TcpClient second = await host.ConnectAsync();
+
+        JournalReadResult journal = await host.WaitForConnectionClosedAsync();
+        JournalRecord closed = journal.Entries.Single(entry => entry.Record.Kind == JournalRecordKind.ConnectionClosed).Record;
+        Assert.That(closed.CloseReason, Is.EqualTo("reemplazada por una conexión nueva"));
+    }
+
+    [Test]
+    public async Task Receiver_JournalRecord_KeepsTheAckThatWasSent()
+    {
+        // Decisión de MATI (03/12): el ACK va en el mismo registro que el mensaje.
+        await using ReceiverTestHost host = ReceiverTestHost.Start();
+        using TcpClient client = await host.ConnectAsync();
+        var acks = new AckReader(client.GetStream());
+        await client.GetStream().WriteAsync(FirstRoutineMessage());
+
+        byte[]? sentAck = await acks.ReadNextAsync(AckTimeout);
+
+        Assert.That(host.ReadReceivedRecords().Single().Record.Ack, Is.EqualTo(sentAck));
+    }
+
+    [Test]
+    public async Task Receiver_MessageThatIsNotAnswered_HasNoAckInTheJournal()
+    {
+        byte[] message = MessageEditor.WithField(FirstRoutineMessage(), "MSH", 9, "ADT^A01");
+        await using ReceiverTestHost host = ReceiverTestHost.Start();
+        using TcpClient client = await host.ConnectAsync();
+
+        await client.GetStream().WriteAsync(message);
+
+        List<JournalEntry> received = await host.WaitForReceivedRecordsAsync(1);
+        Assert.That(received.Single().Record.Ack, Is.Null);
     }
 
     [TestCase(1)]

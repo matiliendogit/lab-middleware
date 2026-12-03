@@ -51,7 +51,7 @@ public class MessageSenderTests
         SendReport report = await sender.SendAsync(capture.Messages, CancellationToken.None);
 
         Assert.That(report.Messages, Has.Count.EqualTo(2));
-        Assert.That((await host.WaitForJournalEntriesAsync(2)).Entries, Has.Count.EqualTo(2));
+        Assert.That(await host.WaitForReceivedRecordsAsync(2), Has.Count.EqualTo(2));
     }
 
     [Test]
@@ -64,7 +64,7 @@ public class MessageSenderTests
         SendReport report = await sender.SendAsync(capture.Messages, CancellationToken.None);
 
         Assert.That(report.AckCount, Is.Zero);
-        Assert.That((await host.WaitForJournalEntriesAsync(RoutineMockMessageCount)).Entries, Has.Count.EqualTo(RoutineMockMessageCount));
+        Assert.That(await host.WaitForReceivedRecordsAsync(RoutineMockMessageCount), Has.Count.EqualTo(RoutineMockMessageCount));
     }
 
     [Test]
