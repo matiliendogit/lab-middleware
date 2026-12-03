@@ -92,6 +92,18 @@ Acciones:
 - **Concurrencia (escenario 11):** cada acción manda la versión que vio el operador. Si otro puesto cambió lo mismo antes, no se guarda nada y la acción devuelve `Conflict` (H10 responde 409).
 - **Auditoría:** cada acción deja un evento en `audit_event`, con el antes y el después.
 
+**H9b, asignación a mano, descartes y protocolos (03/12).**
+- **`AssignmentActions`:**
+  - **Asignar un resultado a un protocolo:** usa `CrossRules.EvaluateManual`. El operador decide, así que no se miran el apellido, la variante inactiva, la retransmisión ni el valor. Pero la determinación sale del mapeo (regla 8): se rechaza un código sin mapeo o una prueba no pedida. Los duplicados, las diluciones y los criterios se tratan igual que en el cruce. Si el resultado ya estaba asignado, la asignación anterior queda no vigente (reasignar).
+  - **Asignar una muestra entera:** los que el protocolo no pide quedan en "sin asignar" con su caso, y el resultado informa cada uno. Se resuelven los casos de la muestra.
+  - **Desasignar:** la asignación queda no vigente y se abre un caso `UnassignedByOperator`.
+  - **Descartar un caso con motivo:** los casos de una determinación no se descartan, porque se resuelven eligiendo o aceptando.
+- **Lo que decidió el operador no lo deshace el cruce:** un resultado desasignado tiene su caso abierto, y uno descartado (o de una muestra descartada) no se vuelve a cruzar.
+- **`ProtocolActions`:**
+  - **Crear un protocolo a mano:** con el número (único, D27), la fecha, el paciente y las prácticas, expandidas como las de un PDF. Si después llega el PDF de ese número, se abre un caso y el protocolo no se cambia.
+  - **Editar el número o el paciente (escenario 10):** el original queda en `original_number`. Con un número nuevo, las asignaciones **automáticas** cuyo `PID-5` no lo trae se deshacen, y esos resultados vuelven al cruce. Los resultados que traen el número nuevo se cruzan en la vuelta siguiente (`number_set_at`). Las asignaciones manuales no se tocan, y editar el paciente no vuelve a cruzar nada.
+- **Fuera por ahora:** "usar en ambos" (D26) y "unir muestras" (doc 07 §2.3), que con D24 ya no hace falta.
+
 ## 1. Piezas
 
 | Pieza | Viene de | Clave |

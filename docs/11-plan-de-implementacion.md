@@ -243,6 +243,19 @@ Se divide en dos partes (03/12), cada una con su rama y su merge (decisiones de 
     - 19 de escenario contra la base: 9 (factor a la muestra `DIL 1/5`), volver al original, 11 (versión vieja, dos puestos a la vez y elección con una versión vieja), 14 (factor a la BT con la BI recibida), elegir la diluida o la pura, confirmar una dilución, aceptar el criterio de la LDL, ediciones rechazadas, auditoría, y que ninguna edición cambia la capa inmutable (hash de `raw_message` y `received_result`).
   - Sin pantallas ni API: las acciones (`ResultValueEditor`, `ReviewActions`) las expone H10.
 - **H9b. Asignación a mano, descartes y protocolos** (escenario 10).
+  - **Resultado (03/12):** 663 pruebas en verde. Son nuevas:
+    - 5 de `CrossRules.EvaluateManual` en `Domain.Tests`;
+    - 16 de escenario contra la base:
+      - 10, con un protocolo manual con el número errado que se corrige, y con un protocolo de PDF renombrado (se deshacen las automáticas y queda la manual);
+      - asignar desde la sugerencia, con apellido que no coincide o con varios protocolos;
+      - prueba no pedida rechazada;
+      - asignar la muestra entera;
+      - desasignar, reasignar y descartar, que no se vuelven a cruzar;
+      - protocolo manual con número repetido;
+      - PDF de un protocolo manual;
+      - conflicto al editar un protocolo;
+      - auditoría.
+  - Migración `AddManualAssignment`: `original_number`, `origin` y `number_set_at` en `protocol`.
 - Versiones de valor, factor de dilución, motivos, marca, historial, operador opcional, control de concurrencia entre puestos.
 - **Pruebas:** factor sobre varios resultados; volver atrás; dos ediciones simultáneas (la segunda recibe aviso); calculada a revisión al editar un operando.
 - **Terminado cuando:** ninguna edición toca la capa inmutable (verificado con los permisos de la base).
