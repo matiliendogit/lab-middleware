@@ -37,6 +37,8 @@ Generados copiando la estructura exacta del mensaje real 1 del anexo A (mismos c
 
 Valores tomados de informes ficticios. **Las unidades son ilustrativas**: solo GLU (g/L) y GOT/GPT (U/L) están confirmadas en mensajes reales.
 
+La estructura de los mocks (marco, segmentos, separadores, cantidad de mensajes) y la de los archivos de `datos-locales/bs200e/` la verifican las pruebas de `tests/LabMiddleware.Instruments.Bs200e.Tests` (`MockMessageTests` y `LocalDataMessageTests`).
+
 ## PDF de protocolo
 
 No hay PDF en el repositorio. Las pruebas del lector **generan PDF mock** que imitan el formato real descrito en `docs/05-entrada-de-protocolos-pdf.md` §2 (rótulos, renglones, separadores de 49 guiones, `código- NOMBRE`, subítems del hepatograma), para los protocolos 167541 y 167662. Los PDF de ejemplo del laboratorio van a `datos-locales/pdf/` y se usan en pruebas `DatosLocales`.

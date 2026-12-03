@@ -78,6 +78,7 @@ Repositorio remoto privado: `https://github.com/matiliendogit/lab-middleware.git
 - Ramas de trabajo, siempre desde `develop`, en minúscula y kebab-case: `feature/h0-esqueleto-solucion`, `fix/<desc>`, `docs/<desc>`, `chore/<desc>`, `test/<desc>`.
 - Commits con **Conventional Commits**, en español, con el hito como ámbito cuando lo hay: `feat(h2): separar mensajes por marco MLLP`, `test(h3): lectura de PID-5 con cultura es-AR`, `docs: corregir criterio de LDL en doc 03`.
 - Merges con `--no-ff`, para que cada rama quede visible en el historial.
+- Las ramas de trabajo se suben a GitHub y quedan ahí después del merge (decisión de MATI, 02/12).
 - `*.bin` y `*.pdf` son binarios en `.gitattributes`: los mocks viajan byte a byte (R8, R38). No quitarlo.
 
 ## Cómo cerrar un hito
