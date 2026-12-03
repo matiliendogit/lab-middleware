@@ -83,7 +83,8 @@ lab-middleware/
 ├─ tools/
 │  ├─ Bs200eSim/                     consola: actúa como el BS-200E (send, replay, scenario)
 │  │                                 y anonimiza capturas (anonymize)
-│  └─ deploy/                        scripts PowerShell de instalación (H13)
+│  ├─ deploy/                        scripts PowerShell de instalación: base y roles (H5a), el resto en H13
+│  └─ dev/                           scripts de la PC de desarrollo (aplicar migraciones)
 └─ tests/
    ├─ mocks/                         mocks sintéticos del BS-200E y su guía (README)
    ├─ Shared/                        ayudas compartidas por los proyectos de prueba (rutas de datos,
@@ -154,10 +155,15 @@ Se divide en dos partes (02/12), cada una con su rama y su merge:
 - `Bs200eSim` cierra la conexión en orden (avisa el fin y lee lo que falte): si se cierra con ACK sin leer, Windows corta con un reset y el receptor puede perder mensajes que todavía no procesó. Solo `--drop-after` corta de golpe, a propósito.
 
 ### H5. Base de datos e ingesta
-- Esquema de [03](03-modelo-de-datos.md) con migraciones. Roles: aplicación sin `UPDATE`/`DELETE` sobre tablas inmutables; purga con otro rol.
-- Cola interna diario → núcleo; idempotencia por archivo y posición; recuperación al arrancar.
+Se divide en dos partes (03/12), cada una con su rama y su merge. **Decisiones de MATI (03/12):** EF Core con Npgsql; migraciones en un paso aparte, con el rol dueño; solo la capa inmutable; el ACK se guarda en la misma línea del diario que el mensaje.
+
+**H5a. Base y guardado.** Script de base y roles (`tools/deploy/New-LabDatabase.ps1` con `create-database.sql`). Esquema de la capa inmutable de [03](03-modelo-de-datos.md) con migraciones (§7 de ese documento). Roles: aplicación sin `UPDATE`/`DELETE` sobre tablas inmutables; purga con otro rol. El puerto `IReceivedMessageStore` (`Application/Ingestion`) y su implementación `ReceivedMessageStore` (`Persistence`), idempotente por equipo, archivo y posición.
+- **Pruebas H5a** (`tests/LabMiddleware.Persistence.Tests`, categoría `BaseDeDatos`): lo guardado se lee igual (bytes, `015`, `0,85` exacto con es-AR, el instante de llegada); guardar dos veces la misma posición deja una fila; el control va a su tabla (R15); el pedazo se guarda sin resultados; conexiones (cierre, "sin cierre registrado", repetir eventos); el rol de aplicación no puede editar, borrar ni cambiar el esquema, y el de purga sí puede borrar.
+- **Resultado (03/12):** 38 pruebas nuevas en verde; migración aplicada a la base de desarrollo con `tools/dev/Update-DevDatabase.ps1`.
+
+**H5b. Ingesta desde el diario.** Cola interna diario → núcleo; idempotencia por archivo y posición; recuperación al arrancar.
 - **Pruebas:** cortar el proceso entre el ACK y la base, reiniciar y verificar que el mensaje se procesa una sola vez; base detenida durante la recepción, los ACK siguen saliendo (08 §2.2).
-- **Terminado cuando:** pasan las pruebas de durabilidad de 08 §2.2.
+- **Terminado cuando (todo H5):** pasan las pruebas de durabilidad de 08 §2.2.
 
 ### H6. Catálogo y mapeo
 - Semilla del mapeo del doc 09 en git (son códigos de configuración, no datos de pacientes), en el formato que se decida al diseñar la tabla. Códigos como texto exacto (`015`, `022`).
@@ -258,7 +264,7 @@ El programa sí: la publicación `self-contained` incluye .NET y el front React 
 | 3 | Sincronización de hora con un servidor de la red o de Windows | `w32tm /query /status` |
 | 4 | Energía: sin suspensión ni hibernación; UPS si hay | Plan de energía |
 | 5 | Instalar **PostgreSQL 17** (la misma versión mayor que en desarrollo, §1.1) con el instalador oficial de EDB, sin Stack Builder. EDB bloquea las descargas por script: el instalador se baja con el navegador. El instalador deja `listen_addresses = '*'`: cambiarlo a `'localhost'` en `data\postgresql.conf` y reiniciar el servicio (D3) | Servicio en ejecución; `pg_isready -h localhost` acepta y desde la IP de la LAN no responde |
-| 6 | Crear base y roles (aplicación y purga) con el script | El rol de aplicación no puede borrar en tablas inmutables |
+| 6 | Crear base y roles (dueño, aplicación y purga) con `tools/deploy/New-LabDatabase.ps1`; aplicar las migraciones con el rol dueño | El rol de aplicación no puede borrar en tablas inmutables |
 | 7 | Crear carpetas: `C:\LabMiddleware\app`, `diario`, `pdf-copias`, `logs`, `backups` | Existen y el servicio puede escribir |
 | 8 | Copiar la publicación `self-contained` a `app` (incluye el front compilado en `app\wwwroot`). **No** instalar Node.js, IIS ni otro servidor web | `LabMiddleware.Host.exe --version`; existe `app\wwwroot\index.html` |
 | 9 | Completar `appsettings.Production.json`: puerto del equipo (5150), IP autorizadas (172.16.0.113), ruta UNC de la carpeta de PDF, puerto web (por ejemplo 8080), cadena de conexión, hora de jornada (07:00) | Revisión del archivo |

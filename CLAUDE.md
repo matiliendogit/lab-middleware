@@ -39,7 +39,7 @@ El código lo tiene que poder leer y mantener **un programador junior**. Cuando 
 - **Comentarios justos y suficientes:** explican el **porqué**, no el qué. Cuando una regla viene de un documento, citarla: `// R12: no confirmar sin guardar los bytes`. Un comentario por bloque no obvio; ninguno en lo evidente.
 - **Errores:** no tragar excepciones. Lo que no se entiende va a revisión, con motivo, y queda en el registro.
 - **Asincronía:** `async`/`await` de punta a punta con `CancellationToken`; nada de `.Result` ni `.Wait()`.
-- **Pruebas:** **NUnit** (decisión de MATI, 02/12). Nombres que digan el caso (`Ack_IsByteIdenticalToManual_ExceptTimestamp`), Arrange/Act/Assert, una idea por prueba. Las que usan `datos-locales/` llevan `[Category("DatosLocales")]` y se saltean con `Assert.Ignore` si la carpeta no existe; la cultura `es-AR` se fija con `[SetCulture("es-AR")]`.
+- **Pruebas:** **NUnit** (decisión de MATI, 02/12). Nombres que digan el caso (`Ack_IsByteIdenticalToManual_ExceptTimestamp`), Arrange/Act/Assert, una idea por prueba. Las que usan `datos-locales/` llevan `[Category("DatosLocales")]` y se saltean con `Assert.Ignore` si la carpeta no existe; las que usan PostgreSQL llevan `[Category("BaseDeDatos")]` y se saltean si falta `database.local.json` (si está y la base no responde, fallan); la cultura `es-AR` se fija con `[SetCulture("es-AR")]` o con un fixture por cultura.
 - **Idioma de los nombres:** **inglés** para todo identificador: clases, métodos, variables, tablas y columnas de la base (decisión de MATI, 02/12). Comentarios, commits y textos al usuario, en español. Los nombres en español de los documentos (por ejemplo, las tablas de [03](docs/03-modelo-de-datos.md)) son conceptuales: se traducen al implementarlos (`mensaje_crudo` → `raw_message`).
 
 ### Front (React + TypeScript, carpeta `web/`)
@@ -63,7 +63,11 @@ Las mismas ideas, aplicadas al front:
 - .NET 10 SDK, Windows 10/11 de 64 bits. Proyecto principal: `src/LabMiddleware.Host` (API REST + servicio de Windows).
 - Interfaz: **front React + TypeScript (Vite)** en `web/`, que consume la API del Host (D31). La API sirve el front compilado desde `src/LabMiddleware.Host/wwwroot`. Node.js LTS solo en la PC de desarrollo; nunca en LABO-05. Componentes MUI con el tema de docs/07 §1.1 (D32).
 - Contrato de la API: `api/openapi.json`, generado por el Host y versionado en git.
-- PostgreSQL **17** local para desarrollo (la misma versión mayor que en LABO-05; la 18 no está probada en Windows 10, ver docs/11 §1.1), escuchando solo en `localhost`; cadena de conexión en `appsettings.Development.json` o en *user secrets*, nunca en el repositorio.
+- PostgreSQL **17** local para desarrollo (la misma versión mayor que en LABO-05; la 18 no está probada en Windows 10, ver docs/11 §1.1), escuchando solo en `localhost`. Cadenas de conexión y claves nunca en el repositorio:
+  - Bases y roles: `tools/deploy/New-LabDatabase.ps1` (una vez por base, con el usuario `postgres`). En desarrollo hay dos bases: `lab_middleware` y `lab_middleware_test`.
+  - El Host lee `ConnectionStrings:LabMiddleware` (rol `lab_app`) de *user secrets*.
+  - `database.local.json`, en la raíz y fuera de git (`*.local.json`), tiene las cadenas de los tres roles para desarrollo (`development`) y pruebas (`test`).
+- Migraciones (EF Core, decisión de MATI del 03/12): siempre con el rol dueño `lab_owner`, nunca desde el servicio. `dotnet tool restore` una vez; `dotnet ef migrations add <Nombre> --project src/LabMiddleware.Persistence --output-dir Migrations` para crear una; `tools/dev/Update-DevDatabase.ps1` para aplicarlas a la base de desarrollo (las pruebas preparan la suya solas).
 - Comandos backend: `dotnet build`, `dotnet test`, `dotnet run --project src/LabMiddleware.Host`.
 - Comandos front (desde H10, en `web/`): `npm install`, `npm run dev` (con *proxy* a la API local), `npm run lint`, `npm run test`, `npm run build` (deja el resultado en `wwwroot` del Host).
 - Simulador: `dotnet run --project tools/Bs200eSim -- <comando>` (ver doc 11, H4).

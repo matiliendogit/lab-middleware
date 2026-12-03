@@ -1,4 +1,4 @@
-namespace LabMiddleware.Instruments.Bs200e.Parsing;
+namespace LabMiddleware.Application.Results;
 
 /// <summary>
 /// Un resultado de control de calidad. En estos mensajes el OBR cambia de significado (base §7),

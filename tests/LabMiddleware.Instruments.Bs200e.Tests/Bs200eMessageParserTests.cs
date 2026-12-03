@@ -1,4 +1,5 @@
 using System.Globalization;
+using LabMiddleware.Application.Results;
 using LabMiddleware.Instruments.Bs200e.Parsing;
 using LabMiddleware.Instruments.Bs200e.Tests.TestData;
 
