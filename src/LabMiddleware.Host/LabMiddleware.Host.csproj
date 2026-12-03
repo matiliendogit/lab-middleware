@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- El Host es el único proyecto que conoce a todos: arma la aplicación (docs/11 §2). -->
+  <ItemGroup>
+    <ProjectReference Include="..\LabMiddleware.Application\LabMiddleware.Application.csproj" />
+    <ProjectReference Include="..\LabMiddleware.Domain\LabMiddleware.Domain.csproj" />
+    <ProjectReference Include="..\LabMiddleware.Instruments.Bs200e\LabMiddleware.Instruments.Bs200e.csproj" />
+    <ProjectReference Include="..\LabMiddleware.Orders.Pdf\LabMiddleware.Orders.Pdf.csproj" />
+    <ProjectReference Include="..\LabMiddleware.Persistence\LabMiddleware.Persistence.csproj" />
+    <ProjectReference Include="..\LabMiddleware.Reports\LabMiddleware.Reports.csproj" />
+  </ItemGroup>
+
+</Project>
