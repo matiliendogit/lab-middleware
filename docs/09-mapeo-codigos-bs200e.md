@@ -54,7 +54,7 @@ Regla de este documento: **solo se afirma lo que está escrito en la pantalla** 
 | 40 | Creat 24 hs | 1923 | — | medida (creatinina en orina de 24 h **[Lab]**) | 1923 por la regla general **[Supuesto, sin verificar]** |
 | 41 | LDLc | 10402 | — | **calculada** **[Lab]** | LDL |
 | 42 | BI | 1103 | base | **calculada** **[Lab]** | ítem BI del hepatograma 481 **[Lab]** |
-| 43 | Ca IONICO | 134 | — | **calculada** **[Lab]** | 134 por la regla general **[Supuesto, sin verificar]** |
+| 43 | Ca IONICO | 134 | — | **calculada** **[Lab]** | 134 por la regla general **[Supuesto, sin verificar]**. Operandos: CA y proteínas totales **[Lab]** (03/12); las proteínas totales no tienen código en el equipo |
 | 44 | Ca corregido | 1331 | — | **calculada** **[Lab]** | 1331 por la regla general **[Supuesto, sin verificar]** |
 | 45 | BI W | 1104 | Wiener | calculada | ítem BI del hepatograma 481 |
 | 46 | Col-No-HDL | 3910 | — | **calculada** **[Lab]** | 3910 por la regla general **[Supuesto, sin verificar]** |

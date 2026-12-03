@@ -56,6 +56,42 @@ Los pasos 9, 10 y 11 dejan la determinación en revisión, así que en la hoja f
 - **Calculadas (§6bis):** `CalculatedTestRules`, con los criterios como constantes [Lab]. Se miran los valores de la misma muestra, de cualquier variante. Solo se comparan en mg/dL (lípidos) y g/dL (albúmina): con otra unidad, o si falta la TG o la albúmina, el caso es "no se pudo verificar" (`CalculatedCriteriaUnverifiable`), porque las unidades del equipo no se conocen todas (P-D4) [Propuesta].
 - Si la calculada llega antes que la TG o la albúmina, en otra vuelta del cruce, queda "no se pudo verificar". El operador lo resuelve en H9.
 
+**H9a, valores, revisión, auditoría y concurrencia (03/12).** Son acciones del backend (`Application/Editing`), sin pantallas todavía: H10 las expone.
+
+Decisiones de MATI (03/12):
+- **Marca:** toda elección entre duplicados lleva la marca única, también la LDL directa elegida sobre la calculada (§7).
+- **Operandos:** son constantes del código (`CalculatedOperands`), como los criterios de H8c:
+  - BI ← BT y BD;
+  - LDL calculada ← COL, TG y HDL;
+  - colesterol no HDL ← COL y HDL;
+  - calcio corregido ← CA y ALB;
+  - clearance ← creatinina de 24 h, creatinina en suero y diuresis;
+  - calcio iónico ← CA y proteínas totales. Las proteínas totales no tienen código en el equipo, así que hoy solo cuenta el CA.
+- **"Usar en ambos" (§3, D26):** no se hace por ahora.
+- **Valor tipeado:** se acepta coma o punto, pero uno solo (D21).
+
+Acciones:
+- **`ResultValueEditor`:**
+  - **factor**, a uno o varios resultados, todo o nada;
+  - **corrección**, que reemplaza al factor;
+  - **dudoso**, que se marca o se quita;
+  - **volver al original**.
+
+  Cada una es una versión nueva en `result_value_version`; el valor recibido no cambia.
+  - El factor tiene que ser mayor que 1 [Propuesta]. Con la dilución automática "desconocida" (hoy, siempre) se aplica con un aviso, y con "sí" se rechaza (§6.3).
+  - Aplicar el factor a un resultado de una muestra con DIL confirma su "dilución a confirmar".
+- **`ReviewActions`:**
+  - **elegir en un duplicado:** si el elegido es de una muestra con DIL sin factor, se aplica el propuesto;
+  - **confirmar una dilución**;
+  - **aceptar un aviso de calculada:** criterio, no aplica, no verificable u operando modificado.
+- **Operando modificado (§6bis):** si cambia el valor de un operando, cada calculada del mismo protocolo que depende de él y tiene resultado queda en revisión, con un caso `OperandModified`. Marcar dudoso no cuenta, porque el valor no cambia.
+- **Estado de la determinación:** sale de una sola regla (`DeterminationStatus`):
+  - sin resultado, pendiente;
+  - con un caso abierto, o con varios resultados sin elegir, en revisión;
+  - si no, recibida.
+- **Concurrencia (escenario 11):** cada acción manda la versión que vio el operador. Si otro puesto cambió lo mismo antes, no se guarda nada y la acción devuelve `Conflict` (H10 responde 409).
+- **Auditoría:** cada acción deja un evento en `audit_event`, con el antes y el después.
+
 ## 1. Piezas
 
 | Pieza | Viene de | Clave |

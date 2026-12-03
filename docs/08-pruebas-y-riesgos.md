@@ -63,7 +63,8 @@ Escenarios con protocolos sintéticos y los resultados del anexo A:
 |---|---|
 | H8b | 1, 2, 4 (muestras), 5, 6, 7, 8, 12, 16, 17, 18 y 19, más la dilución automática (D33) y el `replay` de las capturas |
 | H8c | 3, 4 (apellido), 13, 15 y 20 |
-| H9 | 9, 10, 11 y 14: necesitan ediciones |
+| H9a | 9, 11 y 14 (valores, concurrencia y operandos) |
+| H9b | 10 (edición del número de protocolo) |
 | H12 | 21 |
 
 H8a no tiene escenarios de esta lista: tiene sus propias pruebas de protocolos y reimpresiones.

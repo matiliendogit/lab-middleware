@@ -23,6 +23,63 @@ namespace LabMiddleware.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.AuditEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("action");
+
+                    b.Property<string>("AfterJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("after_json");
+
+                    b.Property<string>("BeforeJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("before_json");
+
+                    b.Property<long>("EntityId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("entity_id");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("entity_type");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("Operator")
+                        .HasColumnType("text")
+                        .HasColumnName("operator");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("origin");
+
+                    b.Property<string>("Workstation")
+                        .HasColumnType("text")
+                        .HasColumnName("workstation");
+
+                    b.HasKey("Id")
+                        .HasName("pk_audit_event");
+
+                    b.HasIndex("EntityType", "EntityId")
+                        .HasDatabaseName("ix_audit_event_entity_type_entity_id");
+
+                    b.ToTable("audit_event", (string)null);
+                });
+
             modelBuilder.Entity("LabMiddleware.Persistence.Entities.Device", b =>
                 {
                     b.Property<int>("Id")
@@ -327,6 +384,10 @@ namespace LabMiddleware.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<long?>("ChosenResultId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("chosen_result_id");
+
                     b.Property<int>("ItemOrder")
                         .HasColumnType("integer")
                         .HasColumnName("item_order");
@@ -354,8 +415,17 @@ namespace LabMiddleware.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("state");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_protocol_determination");
+
+                    b.HasIndex("ChosenResultId")
+                        .HasDatabaseName("ix_protocol_determination_chosen_result_id");
 
                     b.HasIndex("ProtocolId", "PracticeCode", "PanelItem")
                         .HasDatabaseName("ix_protocol_determination_protocol_id_practice_code_panel_item");
@@ -777,6 +847,74 @@ namespace LabMiddleware.Persistence.Migrations
                     b.ToTable("result_assignment", (string)null);
                 });
 
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.ResultValueVersion", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<decimal?>("DilutionFactor")
+                        .HasColumnType("numeric")
+                        .HasColumnName("dilution_factor");
+
+                    b.Property<decimal?>("DisplayedValue")
+                        .HasColumnType("numeric")
+                        .HasColumnName("displayed_value");
+
+                    b.Property<bool>("IsDoubtful")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_doubtful");
+
+                    b.Property<decimal?>("ManualValue")
+                        .HasColumnType("numeric")
+                        .HasColumnName("manual_value");
+
+                    b.Property<string>("ManualValueText")
+                        .HasColumnType("text")
+                        .HasColumnName("manual_value_text");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Operator")
+                        .HasColumnType("text")
+                        .HasColumnName("operator");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<long>("ReceivedResultId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("received_result_id");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("version_number");
+
+                    b.Property<string>("Workstation")
+                        .HasColumnType("text")
+                        .HasColumnName("workstation");
+
+                    b.HasKey("Id")
+                        .HasName("pk_result_value_version");
+
+                    b.HasIndex("ReceivedResultId", "VersionNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_result_value_version_received_result_id_version_number");
+
+                    b.ToTable("result_value_version", (string)null);
+                });
+
             modelBuilder.Entity("LabMiddleware.Persistence.Entities.ReviewCase", b =>
                 {
                     b.Property<long>("Id")
@@ -790,6 +928,10 @@ namespace LabMiddleware.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("closed_at");
 
+                    b.Property<string>("ClosedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("closed_by");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -802,6 +944,10 @@ namespace LabMiddleware.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("opened_by");
+
+                    b.Property<string>("Operator")
+                        .HasColumnType("text")
+                        .HasColumnName("operator");
 
                     b.Property<long?>("PdfDocumentId")
                         .HasColumnType("bigint")
@@ -832,6 +978,10 @@ namespace LabMiddleware.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("received_result_id");
 
+                    b.Property<string>("Resolution")
+                        .HasColumnType("text")
+                        .HasColumnName("resolution");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text")
@@ -846,6 +996,12 @@ namespace LabMiddleware.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("type");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id")
                         .HasName("pk_review_case");
@@ -989,6 +1145,12 @@ namespace LabMiddleware.Persistence.Migrations
 
             modelBuilder.Entity("LabMiddleware.Persistence.Entities.ProtocolDetermination", b =>
                 {
+                    b.HasOne("LabMiddleware.Persistence.Entities.ReceivedResult", null)
+                        .WithMany()
+                        .HasForeignKey("ChosenResultId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_protocol_determination_received_results_chosen_result_id");
+
                     b.HasOne("LabMiddleware.Persistence.Entities.Protocol", null)
                         .WithMany("Determinations")
                         .HasForeignKey("ProtocolId")
@@ -1080,6 +1242,16 @@ namespace LabMiddleware.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_result_assignment_received_result_received_result_id");
+                });
+
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.ResultValueVersion", b =>
+                {
+                    b.HasOne("LabMiddleware.Persistence.Entities.ReceivedResult", null)
+                        .WithMany()
+                        .HasForeignKey("ReceivedResultId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_result_value_version_received_result_received_result_id");
                 });
 
             modelBuilder.Entity("LabMiddleware.Persistence.Entities.ReviewCase", b =>

@@ -22,4 +22,13 @@ public sealed class ProtocolDetermination
     public int ItemOrder { get; set; }
 
     public DeterminationState State { get; set; }
+
+    /// <summary>
+    /// Cuál de sus resultados va a la hoja cuando tiene varios (R18; doc 03 <c>asignacion.elegido</c>). Es uno por
+    /// determinación, así que va acá. Null mientras el operador no elige.
+    /// </summary>
+    public long? ChosenResultId { get; set; }
+
+    /// <summary>La versión de la fila (xmin de PostgreSQL): si cambió desde que la vio el operador, hay conflicto.</summary>
+    public uint Version { get; set; }
 }

@@ -374,6 +374,19 @@ Los nombres de este documento son conceptuales; en la base van en inglés y en s
 
 **H8c (03/12) no cambia tablas.** Los tipos nuevos (`SurnameMismatch`, `LdlCriteriaNotMet`, `CorrectedCalciumNotApplicable`, `CalculatedCriteriaUnverifiable`) son texto en `review_case.type`, y las sugerencias de protocolo (`sugerencias` de este doc) van dentro de `proposal_json`, cada una con sus motivos.
 
+**Ediciones y auditoría (H9a, 03/12).**
+
+| Doc 03 | Tabla o columna | Qué cambia |
+|---|---|---|
+| `valor_interpretado` | `result_value_version` | Cada versión guarda el estado completo: factor, valor manual (texto y número), dudoso, motivo, nota, operador y puesto, más el valor que quedó (`displayed_value`, sin redondear). No tiene `vigente`: la vigente es la de número más alto, así la tabla es de solo agregado. Índice único por resultado y número de versión |
+| `evento_auditoria` | `audit_event` | Antes y después en `jsonb`, origen, operador y puesto opcionales. Solo agregado |
+| `asignacion.elegido` | `protocol_determination.chosen_result_id` | El elegido es uno por determinación, así que va en la determinación |
+| `caso_revision.resolucion` | `review_case`: `resolution`, `closed_by` (`System` u `Operator`) y `operator` | — |
+| `motivo_edicion` | Lista fija en el código (`EditReason`) | Cada motivo tiene su comportamiento propio. Si la web (H10) necesita motivos editables que solo marquen, se agrega la tabla ahí |
+
+- **Versión para la concurrencia:** `protocol_determination` y `review_case` usan `xmin` de PostgreSQL, que no suma columnas y cambia con cada `UPDATE`.
+- **Permisos:** `lab_app` lee e inserta en `result_value_version` y `audit_event`, pero no puede modificar ni borrar. `lab_purge` lee y borra.
+
 **El estado de un resultado no se guarda: sale de los datos.**
 - **Asignado:** tiene una asignación vigente.
 - **Sin asignar o en revisión:** tiene un caso abierto, propio o de su muestra.

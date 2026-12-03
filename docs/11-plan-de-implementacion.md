@@ -235,6 +235,14 @@ Se divide en tres partes (03/12), cada una con su rama y su merge (decisiones de
 - **Terminado cuando:** pasan los 20 escenarios y la prueba de dilución automática.
 
 ### H9. Interpretación, ediciones y auditoría
+Se divide en dos partes (03/12), cada una con su rama y su merge (decisiones de MATI en el doc 06 §0):
+- **H9a. Valores, revisión, auditoría y concurrencia** (escenarios 9, 11 y 14).
+  - **Resultado (03/12):** 642 pruebas en verde. Son nuevas:
+    - 46 de reglas puras en `Domain.Tests`: factor, número tipeado con `es-AR`, estado de cada versión, valor mostrado y marca, estado de la determinación y operandos;
+    - 6 de permisos: `lab_app` no puede modificar ni borrar las versiones ni la auditoría;
+    - 19 de escenario contra la base: 9 (factor a la muestra `DIL 1/5`), volver al original, 11 (versión vieja, dos puestos a la vez y elección con una versión vieja), 14 (factor a la BT con la BI recibida), elegir la diluida o la pura, confirmar una dilución, aceptar el criterio de la LDL, ediciones rechazadas, auditoría, y que ninguna edición cambia la capa inmutable (hash de `raw_message` y `received_result`).
+  - Sin pantallas ni API: las acciones (`ResultValueEditor`, `ReviewActions`) las expone H10.
+- **H9b. Asignación a mano, descartes y protocolos** (escenario 10).
 - Versiones de valor, factor de dilución, motivos, marca, historial, operador opcional, control de concurrencia entre puestos.
 - **Pruebas:** factor sobre varios resultados; volver atrás; dos ediciones simultáneas (la segunda recibe aviso); calculada a revisión al editar un operando.
 - **Terminado cuando:** ninguna edición toca la capa inmutable (verificado con los permisos de la base).

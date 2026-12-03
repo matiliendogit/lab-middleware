@@ -73,4 +73,9 @@ public enum ReviewCaseType
 
     /// <summary>No se pudo verificar el criterio de una calculada: falta el otro valor o viene en otra unidad.</summary>
     CalculatedCriteriaUnverifiable,
+
+    // ---- Ediciones (H9a) ----
+
+    /// <summary>Se editó un operando después de que el equipo calculó esta determinación (doc 06 §6bis).</summary>
+    OperandModified,
 }

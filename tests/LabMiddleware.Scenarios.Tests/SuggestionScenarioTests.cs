@@ -13,23 +13,6 @@ namespace LabMiddleware.Scenarios.Tests;
 [Category(TestDatabase.Category)]
 public class SuggestionScenarioTests
 {
-    private const string LipidsProtocolNumber = "167700";
-    private const int UreaMessageIndex = 1;
-
-    /// <summary>Un protocolo inventado con TG, LDL, albúmina y calcio corregido.</summary>
-    private static readonly MockProtocol LipidsProtocol = ExampleProtocols.Gimenez167662 with
-    {
-        Number = LipidsProtocolNumber,
-        Patient = "PEREZ JUAN",
-        Studies =
-        [
-            new MockStudy("876", "TRIGLICERIDOS"),
-            new MockStudy("1040", "LDL"),
-            new MockStudy("015", "ALB"),
-            new MockStudy("1331", "Ca corregido"),
-        ],
-    };
-
     private PipelineTestHost _pipeline = null!;
 
     [SetUp]
@@ -48,10 +31,10 @@ public class SuggestionScenarioTests
     public async Task Scenario03_OneDigitChanged_SuggestsTheRightProtocolFirst()
     {
         // 167542 no existe. 167541 (LEZANO, pide urea) y 167543 (otro paciente, pide urea) son parecidos.
-        MockProtocol other = LipidsProtocol with { Number = "167543", Studies = [new MockStudy("902", "UREA")] };
+        MockProtocol other = ScenarioMessages.LipidsProtocol with { Number = "167543", Studies = [new MockStudy("902", "UREA")] };
         await _pipeline.DropPdfAsync(other);
         await _pipeline.DropPdfAsync(ExampleProtocols.Lezano167541);
-        byte[] urea = MessageEditor.WithField(RoutineMockMessages()[UreaMessageIndex], "PID", 5, "167542 LEZANO");
+        byte[] urea = MessageEditor.WithField(ScenarioMessages.RoutineMockMessages()[ScenarioMessages.UreaMessageIndex], "PID", 5, "167542 LEZANO");
 
         await _pipeline.SendAsync(urea, 1);
         _pipeline.Clock.Advance(TimeSpan.FromHours(2));
@@ -85,7 +68,7 @@ public class SuggestionScenarioTests
     [TestCase("100", "70", TestName = "Scenario20_CalculatedLdlOf70_AsksForTheDirectLdl")]
     public async Task CalculatedLdlOutsideTheCriteria_IsAssignedInReview(string triglycerides, string ldl)
     {
-        await _pipeline.DropPdfAsync(LipidsProtocol);
+        await _pipeline.DropPdfAsync(ScenarioMessages.LipidsProtocol);
 
         await _pipeline.SendMessagesAsync([Triglycerides(triglycerides), CalculatedLdl(ldl)]);
         await _pipeline.CrossAsync();
@@ -99,7 +82,7 @@ public class SuggestionScenarioTests
     [Test]
     public async Task CalculatedLdlInsideTheCriteria_IsAssignedWithoutCase()
     {
-        await _pipeline.DropPdfAsync(LipidsProtocol);
+        await _pipeline.DropPdfAsync(ScenarioMessages.LipidsProtocol);
 
         await _pipeline.SendMessagesAsync([Triglycerides("149"), CalculatedLdl("100")]);
         await _pipeline.CrossAsync();
@@ -112,11 +95,11 @@ public class SuggestionScenarioTests
     public async Task Scenario13_ThenTheDirectLdlArrives_IsADuplicateWithTheDirectPreselected()
     {
         // El duplicado reemplaza al caso del criterio: muestra los dos con la directa preseleccionada (doc 06 §6bis).
-        await _pipeline.DropPdfAsync(LipidsProtocol);
+        await _pipeline.DropPdfAsync(ScenarioMessages.LipidsProtocol);
         await _pipeline.SendMessagesAsync([Triglycerides("180"), CalculatedLdl("100")]);
         await _pipeline.CrossAsync();
 
-        await _pipeline.SendAsync(LipidsMessage("1040", "LDL", "95", "mg/dL"), 1);
+        await _pipeline.SendAsync(ScenarioMessages.LipidsMessage("1040", "LDL", "95", "mg/dL"), 1);
         await _pipeline.CrossAsync();
 
         ReviewCase duplicate = (await _pipeline.OpenCasesAsync()).Single();
@@ -128,9 +111,9 @@ public class SuggestionScenarioTests
     [Test]
     public async Task Scenario15_CorrectedCalciumWithAlbumin42_DoesNotApply()
     {
-        await _pipeline.DropPdfAsync(LipidsProtocol);
+        await _pipeline.DropPdfAsync(ScenarioMessages.LipidsProtocol);
 
-        await _pipeline.SendMessagesAsync([LipidsMessage("015", "ALB", "4.2", "g/dL"), LipidsMessage("1331", "Ca corregido", "9.1", "mg/dL")]);
+        await _pipeline.SendMessagesAsync([ScenarioMessages.LipidsMessage("015", "ALB", "4.2", "g/dL"), ScenarioMessages.LipidsMessage("1331", "Ca corregido", "9.1", "mg/dL")]);
         await _pipeline.CrossAsync();
 
         ReviewCase review = (await _pipeline.OpenCasesAsync()).Single();
@@ -140,36 +123,17 @@ public class SuggestionScenarioTests
 
     private static byte[] Triglycerides(string value)
     {
-        return LipidsMessage("876", "TG", value, "mg/dL");
+        return ScenarioMessages.LipidsMessage("876", "TG", value, "mg/dL");
     }
 
     private static byte[] CalculatedLdl(string value)
     {
-        return LipidsMessage("10402", "LDLc", value, "mg/dL");
-    }
-
-    /// <summary>Un mensaje del mock 01 con otra prueba, para el protocolo de lípidos y en la misma muestra.</summary>
-    private static byte[] LipidsMessage(string testCode, string testName, string value, string unit)
-    {
-        byte[] message = RoutineMockMessages()[UreaMessageIndex];
-        message = MessageEditor.WithField(message, "PID", 5, LipidsProtocolNumber);
-        message = MessageEditor.WithField(message, "OBR", 2, LipidsProtocolNumber);
-        message = MessageEditor.WithField(message, "OBX", 3, testCode);
-        message = MessageEditor.WithField(message, "OBX", 4, testName);
-        message = MessageEditor.WithField(message, "OBX", 5, value);
-        message = MessageEditor.WithField(message, "OBX", 6, unit);
-        message = MessageEditor.WithField(message, "OBX", 13, value);
-        return message;
-    }
-
-    private static List<byte[]> RoutineMockMessages()
-    {
-        return FramedMessageReader.SplitIntoMessages(TestPaths.ReadMock("01_167541_rutina.bin"));
+        return ScenarioMessages.LipidsMessage("10402", "LDLc", value, "mg/dL");
     }
 
     private async Task<DeterminationState> StateOfAsync(string practiceCode)
     {
-        List<DeterminationView> determinations = await _pipeline.DeterminationsAsync(LipidsProtocolNumber);
+        List<DeterminationView> determinations = await _pipeline.DeterminationsAsync(ScenarioMessages.LipidsProtocolNumber);
         return determinations.Single(d => d.PracticeCode == practiceCode).State;
     }
 

@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text.Json;
 using LabMiddleware.Application.Cross;
 using LabMiddleware.Application.Ingestion;
 using LabMiddleware.Application.Orders;
@@ -19,10 +17,6 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
 {
     // Hoy hay un solo equipo (doc 02 §7). Con otro, el cruce va a necesitar el mapeo de cada uno.
     private const string DeviceName = "BS-200E";
-
-    private const string OpenedBySystem = "System";
-
-    private static readonly JsonSerializerOptions ProposalJsonOptions = new(JsonSerializerDefaults.Web);
 
     public Task<Catalogs> LoadCatalogsAsync(CancellationToken cancellationToken)
     {
@@ -83,7 +77,7 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
         db.ProtocolDocuments.Add(NewProtocolDocument(protocol.SourcePdfDocumentId, entity.Id, ProtocolDocumentRelation.Created, now));
         foreach (NewReviewCase reviewCase in protocol.CasesToOpen)
         {
-            await AddCaseIfNotOpenAsync(db, reviewCase with { ProtocolId = entity.Id }, now, cancellationToken);
+            await ReviewCaseWriter.AddIfNotOpenAsync(db, reviewCase with { ProtocolId = entity.Id }, now, cancellationToken);
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -99,7 +93,7 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
         db.ProtocolDocuments.Add(NewProtocolDocument(pdfDocumentId, protocolId, relation, now));
         if (caseToOpen is not null)
         {
-            await AddCaseIfNotOpenAsync(db, caseToOpen, now, cancellationToken);
+            await ReviewCaseWriter.AddIfNotOpenAsync(db, caseToOpen, now, cancellationToken);
         }
 
         // Una sola llamada a SaveChanges: la relación y el caso quedan juntos.
@@ -109,7 +103,7 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
     public async Task OpenCaseAsync(NewReviewCase reviewCase, CancellationToken cancellationToken)
     {
         await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        await AddCaseIfNotOpenAsync(db, reviewCase, timeProvider.GetUtcNow(), cancellationToken);
+        await ReviewCaseWriter.AddIfNotOpenAsync(db, reviewCase, timeProvider.GetUtcNow(), cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -189,7 +183,7 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
 
         foreach (NewReviewCase reviewCase in casesToOpen)
         {
-            await AddCaseIfNotOpenAsync(db, reviewCase with { DeviceSampleId = entity.Id }, now, cancellationToken);
+            await ReviewCaseWriter.AddIfNotOpenAsync(db, reviewCase with { DeviceSampleId = entity.Id }, now, cancellationToken);
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -221,13 +215,14 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
 
         // Solo los que abrió el sistema: lo que ya tocó un operador no se cambia.
         await db.ReviewCases
-            .Where(c => c.Status == ReviewCaseStatus.Open && c.OpenedBy == OpenedBySystem && waitingTypes.Contains(c.Type))
+            .Where(c => c.Status == ReviewCaseStatus.Open && c.OpenedBy == ReviewCaseWriter.BySystem && waitingTypes.Contains(c.Type))
             .Where(c => db.ReceivedResults.Any(r => r.Id == c.ReceivedResultId
                 && db.Protocols.Any(p => r.ProtocolCandidates.Contains(p.Number) && p.CreatedAt > c.CreatedAt)))
             .ExecuteUpdateAsync(
                 update => update
                     .SetProperty(c => c.Status, ReviewCaseStatus.Superseded)
-                    .SetProperty(c => c.ClosedAt, now),
+                    .SetProperty(c => c.ClosedAt, now)
+                    .SetProperty(c => c.ClosedBy, ReviewCaseWriter.BySystem),
                 cancellationToken);
     }
 
@@ -401,21 +396,22 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
                 .ExecuteUpdateAsync(
                     update => update
                         .SetProperty(c => c.Status, ReviewCaseStatus.Superseded)
-                        .SetProperty(c => c.ClosedAt, now),
+                        .SetProperty(c => c.ClosedAt, now)
+                    .SetProperty(c => c.ClosedBy, ReviewCaseWriter.BySystem),
                     cancellationToken);
         }
 
         var reviewCase = new NewReviewCase(determinationCase.Type, determinationCase.Reason, DeterminationId: determinationId, Proposal: determinationCase.Proposal);
-        string subjectKey = SubjectKeyOf(reviewCase);
+        string subjectKey = ReviewCaseWriter.SubjectKeyOf(reviewCase);
         ReviewCase? open = await db.ReviewCases.SingleOrDefaultAsync(c => c.SubjectKey == subjectKey && c.Status == ReviewCaseStatus.Open, cancellationToken);
         if (open is null)
         {
-            await AddCaseIfNotOpenAsync(db, reviewCase, now, cancellationToken);
+            await ReviewCaseWriter.AddIfNotOpenAsync(db, reviewCase, now, cancellationToken);
             return;
         }
 
         open.Reason = reviewCase.Reason;
-        open.ProposalJson = ProposalJsonOf(reviewCase.Proposal);
+        open.ProposalJson = ReviewCaseWriter.ProposalJsonOf(reviewCase.Proposal);
     }
 
     /// <summary>
@@ -455,56 +451,6 @@ public sealed class CrossStore(IDbContextFactory<LabDbContext> contextFactory, T
         }
 
         return issues;
-    }
-
-    /// <summary>Agrega el caso al contexto, salvo que ya haya uno abierto con la misma clave.</summary>
-    private static async Task AddCaseIfNotOpenAsync(LabDbContext db, NewReviewCase reviewCase, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        string subjectKey = SubjectKeyOf(reviewCase);
-        bool alreadyOpen = await db.ReviewCases.AnyAsync(c => c.SubjectKey == subjectKey && c.Status == ReviewCaseStatus.Open, cancellationToken);
-        if (alreadyOpen)
-        {
-            return;
-        }
-
-        db.ReviewCases.Add(new ReviewCase
-        {
-            Type = reviewCase.Type.ToString(),
-            Reason = reviewCase.Reason,
-            SubjectKey = subjectKey,
-            ProtocolId = reviewCase.ProtocolId,
-            PdfDocumentId = reviewCase.PdfDocumentId,
-            ReceivedResultId = reviewCase.ReceivedResultId,
-            DeviceSampleId = reviewCase.DeviceSampleId,
-            RawMessageId = reviewCase.RawMessageId,
-            ProtocolDeterminationId = reviewCase.DeterminationId,
-            ProposalJson = ProposalJsonOf(reviewCase.Proposal),
-            Status = ReviewCaseStatus.Open,
-            OpenedBy = OpenedBySystem,
-            CreatedAt = now,
-        });
-    }
-
-    /// <summary>Tipo y referencias en un texto, por ejemplo "Duplicate:protocol=-:pdf=-:result=-:sample=-:message=-:determination=8".</summary>
-    private static string SubjectKeyOf(NewReviewCase reviewCase)
-    {
-        return $"{reviewCase.Type}"
-            + $":protocol={IdText(reviewCase.ProtocolId)}"
-            + $":pdf={IdText(reviewCase.PdfDocumentId)}"
-            + $":result={IdText(reviewCase.ReceivedResultId)}"
-            + $":sample={IdText(reviewCase.DeviceSampleId)}"
-            + $":message={IdText(reviewCase.RawMessageId)}"
-            + $":determination={IdText(reviewCase.DeterminationId)}";
-    }
-
-    private static string IdText(long? id)
-    {
-        return id?.ToString(CultureInfo.InvariantCulture) ?? "-";
-    }
-
-    private static string? ProposalJsonOf(CaseProposal? proposal)
-    {
-        return proposal is null ? null : JsonSerializer.Serialize(proposal, ProposalJsonOptions);
     }
 
     private static Protocol ToEntity(NewProtocol protocol, DateTimeOffset now)
