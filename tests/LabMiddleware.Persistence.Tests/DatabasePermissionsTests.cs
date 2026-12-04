@@ -56,10 +56,12 @@ public class DatabasePermissionsTests
         Assert.That(exception?.SqlState, Is.EqualTo(PostgresErrorCodes.InsufficientPrivilege));
     }
 
-    // H9a: las versiones del valor y la auditoría son de solo agregado (doc 03 §4 y §5).
+    // H9a y H11: las versiones del valor, la auditoría y las impresiones son de solo agregado (doc 03 §4 y §5).
     [TestCase("UPDATE result_value_version SET is_doubtful = true")]
     [TestCase("DELETE FROM result_value_version")]
     [TestCase("UPDATE audit_event SET action = 'x'")]
+    [TestCase("UPDATE protocol_print SET version = 9")]
+    [TestCase("DELETE FROM protocol_print")]
     [TestCase("DELETE FROM audit_event")]
     public void AppRole_CannotChangeEditsOrAudit(string sql)
     {

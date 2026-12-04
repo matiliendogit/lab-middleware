@@ -1,4 +1,5 @@
 import EditIcon from '@mui/icons-material/Edit'
+import PrintIcon from '@mui/icons-material/Print'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Paper from '@mui/material/Paper'
@@ -11,19 +12,21 @@ import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link as RouterLink, useNavigate, useParams } from 'react-router'
 import { api, type ResultDto } from '../api/endpoints'
 import { useApiAction } from '../api/useApiAction'
 import ActionFeedback from '../components/ActionFeedback'
 import DeterminationRows from '../components/DeterminationRows'
 import PromptDialog from '../components/PromptDialog'
 import ProtocolFormDialog from '../components/ProtocolFormDialog'
-import { formatDate } from '../format'
+import { formatDate, formatDateTime } from '../format'
 
 /** El detalle de un protocolo (doc 07 §2.2): una fila por determinación pedida (R30), con sus acciones. */
 export default function ProtocolDetailPage() {
   const { number = '' } = useParams()
   const { data: protocol, error } = useQuery({ queryKey: ['protocol', number], queryFn: () => api.protocol(number) })
+  // Solo para avisar si la hoja impresa quedó vieja (doc 07 §3.2).
+  const { data: sheet } = useQuery({ queryKey: ['sheet', number], queryFn: () => api.sheet(number) })
   const action = useApiAction()
   const [selected, setSelected] = useState<ResultDto[]>([])
   const [isAskingFactor, setIsAskingFactor] = useState(false)
@@ -62,6 +65,9 @@ export default function ProtocolDetailPage() {
           <Button size="small" startIcon={<EditIcon />} onClick={() => setIsEditing(true)}>
             Editar datos
           </Button>
+          <Button size="small" variant="contained" startIcon={<PrintIcon />} component={RouterLink} to={`/protocolos/${protocol.number}/hoja`}>
+            Hoja
+          </Button>
         </Stack>
         <Typography>
           {patient.name} · {patient.ageText} años · Médico: {patient.physician} · {patient.healthInsurance}
@@ -70,6 +76,12 @@ export default function ProtocolDetailPage() {
           {formatDate(protocol.date)} {protocol.timeText} {protocol.freeTextLines.join(' ')}
         </Typography>
       </Paper>
+      {sheet?.changedSincePrint && sheet.lastPrint && (
+        <Alert severity="warning">
+          Cambió desde la impresión (versión {sheet.lastPrint.version}, {formatDateTime(sheet.lastPrint.printedAt)}): la hoja impresa
+          está desactualizada.
+        </Alert>
+      )}
       <ActionFeedback action={action} />
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
         <Button variant="contained" disabled={selected.length === 0} onClick={() => setIsAskingFactor(true)}>

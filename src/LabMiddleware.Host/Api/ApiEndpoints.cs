@@ -11,6 +11,7 @@ internal static class ApiEndpoints
         RouteGroupBuilder api = app.MapGroup("/api");
         api.MapStatusEndpoints();
         api.MapProtocolEndpoints();
+        api.MapSheetEndpoints();
         api.MapResultEndpoints();
         api.MapCaseEndpoints();
         api.MapSampleEndpoints();

@@ -185,6 +185,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/protocols/{number}/sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SheetDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/protocols/{number}/prints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SheetDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/results/factor": {
         parameters: {
             query?: never;
@@ -1091,6 +1179,12 @@ export interface components {
             code: string;
             name: string;
         };
+        PrintDto: {
+            /** Format: int32 */
+            version: number;
+            /** Format: date-time */
+            printedAt: string;
+        };
         ProtocolDetailDto: {
             /** Format: int64 */
             id: number;
@@ -1131,6 +1225,9 @@ export interface components {
             /** Format: int32 */
             requested: number;
             status: components["schemas"]["ProtocolStatus"];
+            /** Format: date-time */
+            lastPrintedAt: null | string;
+            changedSincePrint: boolean;
         };
         RestoreRequest: {
             /** Format: int32 */
@@ -1191,6 +1288,38 @@ export interface components {
             createdAt: string;
             results: components["schemas"]["ResultDto"][];
         };
+        SheetDto: {
+            header: components["schemas"]["SheetHeader"];
+            lines: components["schemas"]["SheetLine"][];
+            /** Format: int32 */
+            pendingCount: number;
+            isPartial: boolean;
+            /** Format: int32 */
+            version: null | number;
+            /** Format: date-time */
+            generatedAt: string;
+            lastPrint: null | components["schemas"]["PrintDto"];
+            changedSincePrint: boolean;
+        };
+        SheetHeader: {
+            number: string;
+            /** Format: date */
+            date: string;
+            patientName: string;
+            ageText: string;
+            physician: string;
+            healthInsurance: string;
+            freeTextLines: string[];
+        };
+        SheetLine: {
+            name: string;
+            isPanelItem: boolean;
+            kind: components["schemas"]["SheetLineKind"];
+            value: string;
+            unit: string;
+        };
+        /** @enum {unknown} */
+        SheetLineKind: "PanelTitle" | "Value" | "Pending" | "OtherDevice";
         StatusDto: {
             /** Format: date-time */
             deviceConnectedSince: null | string;
