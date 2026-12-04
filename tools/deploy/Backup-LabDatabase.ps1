@@ -4,18 +4,19 @@ Hace un backup de la base del middleware con pg_dump y borra los backups viejos 
 
 .DESCRIPTION
 Usa el rol dueño (lab_owner), el único que puede leer todas las tablas. La clave no se pasa por la línea de
-comandos: va en el archivo de claves de PostgreSQL de la cuenta que corre el script
-(%APPDATA%\postgresql\pgpass.conf, una línea "localhost:5432:lab_middleware:lab_owner:<clave>"), que es lo que
-usa la tarea programada. Para una prueba a mano también sirve la variable de entorno PGPASSWORD.
+comandos: va en un archivo de claves de PostgreSQL (-PassFile; en LABO-05, C:\LabMiddleware\config\pgpass.conf,
+que crea Install-LabMiddleware.ps1), que es lo que usa la tarea programada. Para una prueba a mano también sirve la
+variable de entorno PGPASSWORD.
 
 El destino debería ser otro disco u otra PC (P-D5, pendiente del laboratorio): si se rompe el disco de LABO-05,
 un backup en el mismo disco no sirve.
 
 .EXAMPLE
-.\Backup-LabDatabase.ps1 -Destination 'D:\backups-lab'
+.\Backup-LabDatabase.ps1 -Destination 'D:\backups-lab' -PassFile 'C:\LabMiddleware\config\pgpass.conf'
 #>
 param(
     [Parameter(Mandatory = $true)] [string] $Destination,
+    [string] $PassFile,
     [string] $DatabaseName = 'lab_middleware',
     [string] $User = 'lab_owner',
     [int] $KeepDays = 14,
@@ -26,6 +27,10 @@ $ErrorActionPreference = 'Stop'
 
 if (-not (Test-Path $PgDumpPath)) {
     throw "No se encontró pg_dump en '$PgDumpPath'. Indicá la ruta con -PgDumpPath."
+}
+
+if ($PassFile) {
+    $env:PGPASSFILE = $PassFile
 }
 
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null

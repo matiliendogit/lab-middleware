@@ -13,6 +13,9 @@ node_modules/
 web/dist/
 src/LabMiddleware.Host/wwwroot/
 
+# Paquete de instalación (tools/deploy/Publish-LabMiddleware.ps1): se regenera
+artifacts/
+
 # Configuración local
 appsettings.Development.json
 appsettings.Production.json

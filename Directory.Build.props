@@ -9,5 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Una advertencia (por ejemplo, un posible null) se corrige en el momento, no se acumula. -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- La versión que se instala en LABO-05 (H13). Sale en el registro al arrancar y en el nombre del paquete. -->
+    <Version>1.0.0-rc1</Version>
   </PropertyGroup>
 </Project>

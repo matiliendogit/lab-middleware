@@ -10,6 +10,8 @@
   <ItemGroup Label="Producción">
     <!-- Misma versión que el runtime de .NET 10 instalado. -->
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
+    <!-- El Host como servicio de Windows en LABO-05 (H13), con el registro en el Visor de eventos. -->
+    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.12" />
 
     <!-- PostgreSQL con EF Core (decisión de MATI, 03/12). Design solo sirve para generar migraciones. -->
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />

@@ -363,6 +363,12 @@ Se hace en dos partes, en este orden: primero la API (se prueba sola, sin front)
 - Instalar siguiendo el checklist de §4.2, **con ReceptorLis 2.1 todavía activo**, en otro puerto (por ejemplo 5151) para no interferir con la rutina.
 - **Pruebas:** `Bs200eSim` desde la PC de MATI (o desde otra PC de la LAN) manda los sintéticos a LABO-05:5151; los puestos abren la web; se lee un PDF desde la carpeta compartida real.
 - **Terminado cuando:** todo lo anterior funciona en LABO-05 y el servicio sobrevive a un reinicio de la PC.
+- **H13. Resultado en la PC de desarrollo (04/12):** el paquete y los scripts; la instalación en LABO-05 la hace MATI con la guía [12](12-guia-instalacion-labo-05.md).
+  - **Decisiones de MATI:** el servicio corre con un usuario de dominio; las migraciones con `efbundle.exe`; la web en el 8080; versión `1.0.0-rc1` (en `Directory.Build.props`), con merge a `main` y etiqueta `v1.0.0-rc1`.
+  - **Servicio de Windows:** paquete `Microsoft.Extensions.Hosting.WindowsServices` (el único nuevo). La raíz del contenido es siempre la carpeta del programa: como servicio, el directorio actual es `System32`. El registro va al Visor de eventos (origen `LabMiddleware`, lo crea el instalador) y al arrancar dice la versión.
+  - **Paquete:** `tools/deploy/Publish-LabMiddleware.ps1` arma `artifacts\LabMiddleware-<versión>.zip` (fuera de git) con `app` (Host autocontenido con el front), `migraciones\efbundle.exe`, `simulador` (Bs200eSim con sus mocks), `instalacion` (scripts y plantilla) y la guía.
+  - **Scripts nuevos:** `Install-LabMiddleware.ps1` (carpetas, permisos, derecho de iniciar sesión como servicio, origen del registro, `pgpass.conf`, migraciones, servicio con inicio retrasado y reinicio ante fallas), `Update-LabMiddleware.ps1` (§4.3), `Update-LabDatabase.ps1`, `Set-LabFirewall.ps1`, `Wait-LabMiddleware.ps1` y la plantilla `appsettings.Production.example.json`. La tarea de backup ahora corre con la cuenta del servicio, sin sesión abierta, y toma la clave de `config\pgpass.conf`.
+  - **Verificación:** `dotnet test` y el front en verde; el `.exe` publicado, arrancado desde otra carpeta en `Production` contra la base de desarrollo, sirve la API y la web, registra la versión y purga; el simulador publicado recibe sus 12 ACK; `efbundle.exe` reconoce la base al día; los 10 scripts compilan. **No se corrieron** los scripts que piden administrador (servicio, permisos, firewall, tarea): los ensaya MATI ([12](12-guia-instalacion-labo-05.md) §0).
 
 ### H14. Sesión de prueba con el equipo
 Con el BS-200E **fuera de la rutina** ([08](08-pruebas-y-riesgos.md) §2.5):
@@ -394,19 +400,19 @@ El programa sí: la publicación `self-contained` incluye .NET y el front React 
 | 4 | Energía: sin suspensión ni hibernación; UPS si hay | Plan de energía |
 | 5 | Instalar **PostgreSQL 17** (la misma versión mayor que en desarrollo, §1.1) con el instalador oficial de EDB, sin Stack Builder. EDB bloquea las descargas por script: el instalador se baja con el navegador. El instalador deja `listen_addresses = '*'`: cambiarlo a `'localhost'` en `data\postgresql.conf` y reiniciar el servicio (D3) | Servicio en ejecución; `pg_isready -h localhost` acepta y desde la IP de la LAN no responde |
 | 6 | Crear base y roles (dueño, aplicación y purga) con `tools/deploy/New-LabDatabase.ps1`; aplicar las migraciones con el rol dueño | El rol de aplicación no puede borrar en tablas inmutables |
-| 7 | Crear carpetas: `C:\LabMiddleware\app`, `diario`, `pdf-copias`, `logs`, `backups` | Existen y el servicio puede escribir |
-| 8 | Copiar la publicación `self-contained` a `app` (incluye el front compilado en `app\wwwroot`). **No** instalar Node.js, IIS ni otro servidor web | `LabMiddleware.Host.exe --version`; existe `app\wwwroot\index.html` |
+| 7 | Crear carpetas: `C:\LabMiddleware\app`, `diario`, `pdf-copias`, `backups`, `config`, `scripts` (lo hace `Install-LabMiddleware.ps1`). El registro va al Visor de eventos, no a archivos | Existen y el servicio puede escribir |
+| 8 | Copiar la publicación `self-contained` a `app` (incluye el front compilado en `app\wwwroot`). **No** instalar Node.js, IIS ni otro servidor web | Existe `app\wwwroot\index.html`; al arrancar, el Visor de eventos (Aplicación, origen `LabMiddleware`) dice "LabMiddleware <versión> iniciado" |
 | 9 | Completar `appsettings.Production.json`: puerto del equipo (5150), IP autorizadas (172.16.0.113), ruta UNC de la carpeta de PDF, puerto web (por ejemplo 8080), cadenas de conexión de `lab_app` (`LabMiddleware`) y de `lab_purge` (`LabMiddlewarePurge`), hora de jornada (`Retention:WorkdayStart`, 07:00) | Revisión del archivo |
 | 10 | **Cuenta del servicio:** una cuenta de Windows con permiso de **lectura** sobre la carpeta compartida de PDF. La cuenta por defecto del sistema (LocalSystem) normalmente no puede leer carpetas de red | El servicio lista la carpeta (pantalla de estado) |
 | 11 | Registrar el **servicio de Windows**: inicio automático (retrasado), reinicio automático ante fallas | `sc.exe query`, reiniciar la PC y verificar |
 | 12 | **Firewall:** entrada TCP 5150 solo desde 172.16.0.113; entrada del puerto web solo desde la red de los puestos | Simulador desde otra PC rechazado en 5150; web accesible desde los puestos |
 | 13 | **Apagar ReceptorLis 2.1** y deshabilitar su inicio automático (en H14, no antes). Dejarlo instalado como vuelta atrás | Puerto 5150 libre antes de iniciar el middleware (`netstat -ano`) |
 | 14 | Backup diario: `pgpass.conf` con la clave de `lab_owner` en la cuenta de la tarea y `tools/deploy/Register-LabBackupTask.ps1 -Destination <otro disco o PC>` | Restauración de prueba con `Restore-LabDatabase.ps1` en una base vacía |
-| 15 | Acceso directo a `http://LABO-05:8080` en los 4 puestos (navegador actual: Chrome o Edge) | Se abre la web en cada puesto y `http://LABO-05:8080/api/estado` responde |
+| 15 | Acceso directo a `http://LABO-05:8080` en los 4 puestos (navegador actual: Chrome o Edge) | Se abre la web en cada puesto y `http://LABO-05:8080/api/status` responde |
 | 16 | Actualizaciones de Windows fuera del horario de trabajo | Configuración de Windows Update |
 
 ### 4.3 Actualizar una versión
-Detener el servicio (con el equipo en espera), hacer backup, reemplazar `app` (backend y front van juntos en la misma publicación), aplicar migraciones, iniciar, verificar estado. Mientras el servicio está detenido el equipo no recibe ACK: qué hace en ese caso se ve en H14.
+Detener el servicio (con el equipo en espera), hacer backup, reemplazar `app` (backend y front van juntos en la misma publicación), aplicar migraciones, iniciar, verificar estado. Mientras el servicio está detenido el equipo no recibe ACK: qué hace en ese caso se ve en H14. Lo hace `Update-LabMiddleware.ps1` ([12](12-guia-instalacion-labo-05.md) §10).
 
 ## 5. Orden y paralelismo
 

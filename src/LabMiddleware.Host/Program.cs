@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json.Serialization;
 using LabMiddleware.Application.Cross;
 using LabMiddleware.Application.Editing;
@@ -14,7 +15,18 @@ using LabMiddleware.Persistence;
 const string ConnectionStringName = "LabMiddleware";
 const string PurgeConnectionStringName = "LabMiddlewarePurge";
 
-var builder = WebApplication.CreateBuilder(args);
+// El nombre con el que Install-LabMiddleware.ps1 registra el servicio (H13).
+const string ServiceName = "LabMiddleware";
+
+// H13: la raíz del contenido es siempre la carpeta del programa, no el directorio actual (que, como servicio de
+// Windows, es System32): así encuentra appsettings y wwwroot desde donde sea que se lo arranque.
+var builderOptions = new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory,
+};
+var builder = WebApplication.CreateBuilder(builderOptions);
+builder.Services.AddWindowsService(options => options.ServiceName = ServiceName);
 
 // Receptor del BS-200E: guarda cada mensaje en el diario y responde el ACK (H4a).
 // La configuración sale de appsettings (D29); si es inválida, el receptor no arranca y dice por qué.
@@ -97,6 +109,10 @@ app.UseStaticFiles();
 app.MapOpenApi();
 app.MapLabApi();
 app.MapFallbackToFile("index.html");
+
+// Así se sabe qué versión corre en LABO-05 (Visor de eventos).
+string version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "?";
+app.Logger.LogInformation("LabMiddleware {Version} iniciado en {Environment}.", version, app.Environment.EnvironmentName);
 
 app.Run();
 
