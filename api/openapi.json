@@ -167,6 +167,70 @@
         }
       }
     },
+    "/api/protocols/{number}/sheet": {
+      "get": {
+        "tags": [
+          "SheetEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/protocols/{number}/prints": {
+      "post": {
+        "tags": [
+          "SheetEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/results/factor": {
       "post": {
         "tags": [
@@ -1605,6 +1669,23 @@
           }
         }
       },
+      "PrintDto": {
+        "required": [
+          "version",
+          "printedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "printedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ProtocolDetailDto": {
         "required": [
           "id",
@@ -1711,7 +1792,9 @@
           "isUrgent",
           "received",
           "requested",
-          "status"
+          "status",
+          "lastPrintedAt",
+          "changedSincePrint"
         ],
         "type": "object",
         "properties": {
@@ -1748,6 +1831,16 @@
           },
           "status": {
             "$ref": "#/components/schemas/ProtocolStatus"
+          },
+          "lastPrintedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "changedSincePrint": {
+            "type": "boolean"
           }
         }
       },
@@ -1997,6 +2090,135 @@
           }
         }
       },
+      "SheetDto": {
+        "required": [
+          "header",
+          "lines",
+          "pendingCount",
+          "isPartial",
+          "version",
+          "generatedAt",
+          "lastPrint",
+          "changedSincePrint"
+        ],
+        "type": "object",
+        "properties": {
+          "header": {
+            "$ref": "#/components/schemas/SheetHeader"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SheetLine"
+            }
+          },
+          "pendingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isPartial": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastPrint": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PrintDto"
+              }
+            ]
+          },
+          "changedSincePrint": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SheetHeader": {
+        "required": [
+          "number",
+          "date",
+          "patientName",
+          "ageText",
+          "physician",
+          "healthInsurance",
+          "freeTextLines"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "ageText": {
+            "type": "string"
+          },
+          "physician": {
+            "type": "string"
+          },
+          "healthInsurance": {
+            "type": "string"
+          },
+          "freeTextLines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SheetLine": {
+        "required": [
+          "name",
+          "isPanelItem",
+          "kind",
+          "value",
+          "unit"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "isPanelItem": {
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SheetLineKind"
+          },
+          "value": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      },
+      "SheetLineKind": {
+        "enum": [
+          "PanelTitle",
+          "Value",
+          "Pending",
+          "OtherDevice"
+        ]
+      },
       "StatusDto": {
         "required": [
           "deviceConnectedSince",
@@ -2110,6 +2332,9 @@
     },
     {
       "name": "ProtocolEndpoints"
+    },
+    {
+      "name": "SheetEndpoints"
     },
     {
       "name": "ResultEndpoints"

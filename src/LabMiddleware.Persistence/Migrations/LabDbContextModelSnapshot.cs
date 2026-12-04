@@ -481,6 +481,46 @@ namespace LabMiddleware.Persistence.Migrations
                     b.ToTable("protocol_document", (string)null);
                 });
 
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.ProtocolPrint", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("fingerprint");
+
+                    b.Property<DateTimeOffset>("PrintedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("printed_at");
+
+                    b.Property<long>("ProtocolId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("protocol_id");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.Property<string>("Workstation")
+                        .HasColumnType("text")
+                        .HasColumnName("workstation");
+
+                    b.HasKey("Id")
+                        .HasName("pk_protocol_print");
+
+                    b.HasIndex("ProtocolId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ix_protocol_print_protocol_id_version");
+
+                    b.ToTable("protocol_print", (string)null);
+                });
+
             modelBuilder.Entity("LabMiddleware.Persistence.Entities.RawMessage", b =>
                 {
                     b.Property<long>("Id")
@@ -1198,6 +1238,16 @@ namespace LabMiddleware.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_protocol_document_protocol_protocol_id");
+                });
+
+            modelBuilder.Entity("LabMiddleware.Persistence.Entities.ProtocolPrint", b =>
+                {
+                    b.HasOne("LabMiddleware.Persistence.Entities.Protocol", null)
+                        .WithMany()
+                        .HasForeignKey("ProtocolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_protocol_print_protocol_protocol_id");
                 });
 
             modelBuilder.Entity("LabMiddleware.Persistence.Entities.RawMessage", b =>

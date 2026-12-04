@@ -55,7 +55,7 @@ internal static class TestDatabase
     {
         await using var db = new LabDbContext(LabDbContextOptions.Create(connections.Owner));
         await db.Database.ExecuteSqlRawAsync(
-            "TRUNCATE audit_event, result_value_version, review_case, result_assignment, sample_result, device_sample, protocol_document, protocol_determination, protocol, received_result, received_quality_control, raw_message, device_connection, pdf_document RESTART IDENTITY;");
+            "TRUNCATE protocol_print, audit_event, result_value_version, review_case, result_assignment, sample_result, device_sample, protocol_document, protocol_determination, protocol, received_result, received_quality_control, raw_message, device_connection, pdf_document RESTART IDENTITY;");
     }
 
     /// <summary>Un contexto conectado con el rol indicado, para leer lo guardado.</summary>

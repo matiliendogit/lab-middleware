@@ -6,7 +6,6 @@
     <Project Path="src/LabMiddleware.Instruments.Bs200e/LabMiddleware.Instruments.Bs200e.csproj" />
     <Project Path="src/LabMiddleware.Orders.Pdf/LabMiddleware.Orders.Pdf.csproj" />
     <Project Path="src/LabMiddleware.Persistence/LabMiddleware.Persistence.csproj" />
-    <Project Path="src/LabMiddleware.Reports/LabMiddleware.Reports.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Bs200eSim.Tests/Bs200eSim.Tests.csproj" />

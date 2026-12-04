@@ -133,7 +133,13 @@ Todo cambio de configuración queda en auditoría. Como todos pueden editar (D10
 
 ## 3. Hoja por protocolo
 
-Una hoja por protocolo (D13), generada como PDF; se imprime desde el navegador del puesto. La impresora se define más adelante (Q10).
+Una hoja por protocolo (D13); se imprime desde el navegador del puesto. La impresora se define más adelante (Q10).
+
+**Decisiones de MATI (03/12, H11):**
+- **Vista imprimible, sin biblioteca de PDF:** el backend arma cada renglón (`ProtocolSheetBuilder`) y el front lo muestra en `/protocolos/{número}/hoja`; para tener un PDF se elige "Guardar como PDF" en el diálogo del navegador. Cierra K13.
+- **Encabezado (Q7):** número, fecha, paciente, edad, médico, obra social y renglón libre.
+- **Prácticas de otros equipos:** en su lugar, en el orden del PDF, con "· otro equipo" (como el ejemplo de abajo).
+- **"Imprimir" registra la impresión** (`protocol_print`: versión, hora, puesto y un resumen del contenido). Si el contenido cambia después, la lista y el detalle avisan "cambió desde la impresión".
 
 ### 3.1 Contenido
 

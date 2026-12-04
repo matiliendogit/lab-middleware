@@ -18,6 +18,7 @@ export type StatusDto = Schemas['StatusDto']
 export type MappingDto = Schemas['MappingDto']
 export type OrderPatient = Schemas['OrderPatient']
 export type PracticeDto = Schemas['PracticeDto']
+export type SheetDto = Schemas['SheetDto']
 
 export const api = {
   status: () => request<StatusDto>('GET', '/api/status'),
@@ -78,4 +79,8 @@ export const api = {
 
   editProtocol: (protocolId: number, body: Schemas['EditProtocolRequest']) =>
     request<ActionResponse>('PUT', `/api/protocols/${protocolId}`, body),
+
+  sheet: (number: string) => request<SheetDto>('GET', `/api/protocols/${encodeURIComponent(number)}/sheet`),
+
+  print: (number: string) => request<SheetDto>('POST', `/api/protocols/${encodeURIComponent(number)}/prints`),
 }

@@ -22,7 +22,7 @@ export default function StatusBar() {
   const folderText = status.pdfFolderAvailable === false ? 'Carpeta de PDF no disponible' : 'Carpeta de PDF disponible'
 
   return (
-    <Stack direction="row" spacing={1} sx={{ px: 2, py: 1, flexWrap: 'wrap', rowGap: 1, bgcolor: 'background.paper' }}>
+    <Stack direction="row" spacing={1} sx={{ px: 2, py: 1, flexWrap: 'wrap', rowGap: 1, bgcolor: 'background.paper', displayPrint: 'none' }}>
       <Chip
         size="small"
         icon={isConnected ? <LinkIcon /> : <LinkOffIcon />}

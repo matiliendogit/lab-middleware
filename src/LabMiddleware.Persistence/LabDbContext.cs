@@ -45,6 +45,8 @@ public sealed class LabDbContext(DbContextOptions<LabDbContext> options) : DbCon
 
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
 
+    public DbSet<ProtocolPrint> ProtocolPrints => Set<ProtocolPrint>();
+
     /// <summary>El id de un equipo de la tabla <c>device</c>. Si no está, es un error de configuración.</summary>
     public async Task<int> GetDeviceIdAsync(string deviceName, CancellationToken cancellationToken)
     {

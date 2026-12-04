@@ -1,5 +1,6 @@
 import EditIcon from '@mui/icons-material/Edit'
 import PriorityHighIcon from '@mui/icons-material/PriorityHigh'
+import SyncProblemIcon from '@mui/icons-material/SyncProblem'
 import AddIcon from '@mui/icons-material/Add'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -24,7 +25,7 @@ import { api, type ProtocolFilter } from '../api/endpoints'
 import ProtocolFormDialog from '../components/ProtocolFormDialog'
 import StateChip from '../components/StateChip'
 import { protocolChip } from '../components/stateLook'
-import { formatDate } from '../format'
+import { formatDate, formatDateTime } from '../format'
 
 const filters: { value: ProtocolFilter; label: string }[] = [
   { value: 'Pending', label: 'Pendientes' },
@@ -75,6 +76,7 @@ export default function ProtocolsPage() {
               <TableCell>Fecha</TableCell>
               <TableCell>Avance</TableCell>
               <TableCell>Estado</TableCell>
+              <TableCell>Impreso</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -101,11 +103,17 @@ export default function ProtocolsPage() {
                 <TableCell>
                   <StateChip look={protocolChip(protocol.status)} />
                 </TableCell>
+                <TableCell>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                    <span>{protocol.lastPrintedAt ? formatDateTime(protocol.lastPrintedAt) : 'No'}</span>
+                    {protocol.changedSincePrint && <Chip size="small" color="warning" icon={<SyncProblemIcon />} label="Cambió" />}
+                  </Stack>
+                </TableCell>
               </TableRow>
             ))}
             {protocols?.length === 0 && (
               <TableRow>
-                <TableCell colSpan={5}>No hay protocolos con este filtro.</TableCell>
+                <TableCell colSpan={6}>No hay protocolos con este filtro.</TableCell>
               </TableRow>
             )}
           </TableBody>

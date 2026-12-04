@@ -311,6 +311,26 @@ public class ApiTests
         Assert.That(history.Single().DilutionFactor, Is.EqualTo("2,5"));
     }
 
+    [Test]
+    public async Task Sheet_PrintingTwice_GivesVersions1And2_AndAnEditShowsItChanged()
+    {
+        // H11, doc 07 §3.2: versión por impresión y aviso de "cambió desde la impresión".
+        await SendRoutineWithPdfAsync();
+
+        SheetDto first = (await (await PostAsync($"/api/protocols/{Lezano}/prints", new { })).Content.ReadFromJsonAsync<SheetDto>(Json))!;
+        SheetDto second = (await (await PostAsync($"/api/protocols/{Lezano}/prints", new { })).Content.ReadFromJsonAsync<SheetDto>(Json))!;
+        await PostAsync("/api/results/factor", new FactorRequest([new ValueEdit(1, 0)], "2", null));
+        SheetDto preview = (await GetAsync<SheetDto>($"/api/protocols/{Lezano}/sheet"))!;
+        ProtocolSummaryDto summary = (await GetAsync<List<ProtocolSummaryDto>>("/api/protocols"))!.Single();
+
+        Assert.That((first.Version, second.Version, preview.Version), Is.EqualTo((1, 2, (int?)null)));
+        Assert.That(first.ChangedSincePrint, Is.False);
+        Assert.That(preview.Lines.Single(line => line.Value == "*1,80").Unit, Is.Not.Empty, "La glucosa con factor lleva la marca única (D9).");
+        Assert.That(preview.ChangedSincePrint, Is.True);
+        Assert.That(summary.LastPrintedAt, Is.Not.Null);
+        Assert.That(summary.ChangedSincePrint, Is.True);
+    }
+
     private async Task SendRoutineWithPdfAsync()
     {
         await _pipeline.DropPdfAsync(ExampleProtocols.Lezano167541);

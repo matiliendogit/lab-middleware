@@ -16,7 +16,6 @@
     <ProjectReference Include="..\LabMiddleware.Instruments.Bs200e\LabMiddleware.Instruments.Bs200e.csproj" />
     <ProjectReference Include="..\LabMiddleware.Orders.Pdf\LabMiddleware.Orders.Pdf.csproj" />
     <ProjectReference Include="..\LabMiddleware.Persistence\LabMiddleware.Persistence.csproj" />
-    <ProjectReference Include="..\LabMiddleware.Reports\LabMiddleware.Reports.csproj" />
   </ItemGroup>
 
 </Project>

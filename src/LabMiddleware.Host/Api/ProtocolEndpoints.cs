@@ -20,7 +20,9 @@ public sealed record ProtocolSummaryDto(
     bool IsUrgent,
     int Received,
     int Requested,
-    ProtocolStatus Status);
+    ProtocolStatus Status,
+    DateTimeOffset? LastPrintedAt,
+    bool ChangedSincePrint);
 
 /// <summary>Un caso abierto sobre una determinación, para decidir desde el detalle (aceptar el aviso, elegir).</summary>
 public sealed record OpenCaseDto(long Id, uint Version, ReviewCaseType Type, string Reason);
@@ -106,6 +108,11 @@ internal static class ProtocolEndpoints
             .Distinct()
             .ToListAsync(cancellationToken);
 
+        // La columna "Impreso" (doc 07 §2.2): cuándo, y si cambió algo después.
+        List<ProtocolPrint> prints = await db.ProtocolPrints.AsNoTracking()
+            .Where(p => protocolIds.Contains(p.ProtocolId))
+            .ToListAsync(cancellationToken);
+
         var summaries = new List<ProtocolSummaryDto>();
         foreach (Protocol protocol in protocols)
         {
@@ -114,6 +121,9 @@ internal static class ProtocolEndpoints
             {
                 continue;
             }
+
+            ProtocolPrint? lastPrint = prints.Where(p => p.ProtocolId == protocol.Id).MaxBy(p => p.Version);
+            bool changedSincePrint = lastPrint is not null && await ChangedSincePrintAsync(db, protocol.Number, lastPrint, cancellationToken);
 
             summaries.Add(new ProtocolSummaryDto(
                 protocol.Id,
@@ -125,67 +135,33 @@ internal static class ProtocolEndpoints
                 urgentProtocolIds.Contains(protocol.Id),
                 progress.Received,
                 progress.Requested,
-                progress.Status));
+                progress.Status,
+                lastPrint?.PrintedAt,
+                changedSincePrint));
         }
 
         return summaries;
+    }
+
+    // shortcut: arma la hoja de cada protocolo impreso, con una lectura por protocolo; alcanza para los pocos de la
+    // retención (D20). Si la lista se vuelve lenta, guardar el resumen de la hoja vigente al cambiar el protocolo.
+    private static async Task<bool> ChangedSincePrintAsync(LabDbContext db, string number, ProtocolPrint lastPrint, CancellationToken cancellationToken)
+    {
+        ProtocolDetailDto? detail = await ProtocolReader.ReadAsync(db, number, cancellationToken);
+        return detail is not null && SheetEndpoints.BuildSheet(detail).Fingerprint != lastPrint.Fingerprint;
     }
 
     private static async Task<Results<Ok<ProtocolDetailDto>, NotFound>> GetDetailAsync(string number, IDbContextFactory<LabDbContext> contextFactory, CancellationToken cancellationToken)
     {
         await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
 
-        Protocol? protocol = await db.Protocols.AsNoTracking()
-            .Include(p => p.Determinations)
-            .SingleOrDefaultAsync(p => p.Number == number, cancellationToken);
-        if (protocol is null)
+        ProtocolDetailDto? detail = await ProtocolReader.ReadAsync(db, number, cancellationToken);
+        if (detail is null)
         {
             return TypedResults.NotFound();
         }
 
-        List<long> determinationIds = protocol.Determinations.Select(d => d.Id).ToList();
-        var assignments = await db.ResultAssignments
-            .Where(a => a.IsCurrent && determinationIds.Contains(a.ProtocolDeterminationId))
-            .Select(a => new { a.ProtocolDeterminationId, a.ReceivedResultId })
-            .ToListAsync(cancellationToken);
-        List<ResultDto> results = await ResultReader.ReadAsync(db, assignments.Select(a => a.ReceivedResultId).ToList(), cancellationToken);
-
-        List<ReviewCase> openCases = await db.ReviewCases.AsNoTracking()
-            .Where(c => c.Status == ReviewCaseStatus.Open && c.ProtocolDeterminationId != null && determinationIds.Contains(c.ProtocolDeterminationId.Value))
-            .OrderBy(c => c.Id)
-            .ToListAsync(cancellationToken);
-
-        var determinations = new List<DeterminationDto>();
-        foreach (ProtocolDetermination determination in protocol.Determinations.OrderBy(d => d.ItemOrder))
-        {
-            List<long> resultIds = assignments.Where(a => a.ProtocolDeterminationId == determination.Id).Select(a => a.ReceivedResultId).ToList();
-            List<OpenCaseDto> cases = openCases
-                .Where(c => c.ProtocolDeterminationId == determination.Id)
-                .Select(c => new OpenCaseDto(c.Id, c.Version, Enum.Parse<ReviewCaseType>(c.Type), c.Reason))
-                .ToList();
-
-            determinations.Add(new DeterminationDto(
-                determination.Id,
-                determination.Version,
-                determination.PracticeCode,
-                determination.PracticeName,
-                determination.PanelItem,
-                determination.State,
-                results.Where(r => resultIds.Contains(r.Id)).ToList(),
-                cases));
-        }
-
-        return TypedResults.Ok(new ProtocolDetailDto(
-            protocol.Id,
-            protocol.Version,
-            protocol.Number,
-            protocol.OriginalNumber,
-            protocol.Origin,
-            protocol.Date,
-            protocol.TimeText,
-            ProtocolOrderJson.DeserializePatient(protocol.PatientJson),
-            protocol.FreeTextLines,
-            determinations));
+        return TypedResults.Ok(detail);
     }
 
     private static async Task<ApiActionResult> CreateAsync(

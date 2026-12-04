@@ -1,7 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <ItemGroup>
-    <ProjectReference Include="..\LabMiddleware.Application\LabMiddleware.Application.csproj" />
-  </ItemGroup>
-
-</Project>

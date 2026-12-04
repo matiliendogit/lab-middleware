@@ -8,6 +8,7 @@ import StatusBar from './components/StatusBar'
 import ConfigPage from './pages/ConfigPage'
 import ControlsPage from './pages/ControlsPage'
 import ProtocolDetailPage from './pages/ProtocolDetailPage'
+import ProtocolSheetPage from './pages/ProtocolSheetPage'
 import ProtocolsPage from './pages/ProtocolsPage'
 import SamplesPage from './pages/SamplesPage'
 import TrayPage from './pages/TrayPage'
@@ -16,7 +17,7 @@ import TrayPage from './pages/TrayPage'
 export default function App() {
   return (
     <>
-      <AppBar position="static" elevation={0}>
+      <AppBar position="static" elevation={0} sx={{ displayPrint: 'none' }}>
         <Toolbar variant="dense">
           <Typography variant="h6" component="h1" sx={{ mr: 4 }}>
             Middleware de laboratorio
@@ -43,6 +44,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<ProtocolsPage />} />
           <Route path="/protocolos/:number" element={<ProtocolDetailPage />} />
+          <Route path="/protocolos/:number/hoja" element={<ProtocolSheetPage />} />
           <Route path="/bandeja" element={<TrayPage />} />
           <Route path="/muestras" element={<SamplesPage />} />
           <Route path="/controles" element={<ControlsPage />} />
