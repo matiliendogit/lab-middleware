@@ -270,6 +270,8 @@ Se hace en dos partes, en este orden: primero la API (se prueba sola, sin front)
 
 **Tiempo real:** consulta cada 5 s, sin SignalR.
 
+- **Cierre de H10 (03/12):** `dotnet publish` del Host (`-c Release -r win-x64 --self-contained`) incluye el front compilado en `wwwroot`, sin cambios en el `.csproj`. Lo único que falta es la prueba manual guiada de MATI (dos navegadores). La columna "Impreso" de la lista y la acción "Imprimir" del detalle (07 §2.2) pasan a H11, porque dependen de la hoja.
+
 - **H10c. Resultado (03/12):** las pantallas que faltaban, sin cambios en la API.
   - **Muestras** (07 §2.4): por `OBR-3`, con `PID-5`, urgente, tipo, horas y cada resultado con el valor del equipo y su protocolo. Solo lectura; asignar la muestra sigue en la bandeja.
   - **Controles** (07 §2.5): tabla de solo lectura.
