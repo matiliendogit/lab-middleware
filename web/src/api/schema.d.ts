@@ -1336,6 +1336,8 @@ export interface components {
             reviewCount: number;
             /** Format: int32 */
             waitingCount: number;
+            /** Format: int32 */
+            overdueCount: number;
         };
         /** @enum {unknown} */
         TestKind: "Measured" | "CalculatedByDevice" | "TypedInDevice" | "Unknown";

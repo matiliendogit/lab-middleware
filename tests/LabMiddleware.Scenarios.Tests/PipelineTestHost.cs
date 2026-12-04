@@ -2,6 +2,8 @@ using LabMiddleware.Application.Cross;
 using LabMiddleware.Application.Editing;
 using LabMiddleware.Domain.Protocols;
 using LabMiddleware.Instruments.Bs200e.Ingestion;
+using LabMiddleware.Instruments.Bs200e.Journal;
+using LabMiddleware.Instruments.Bs200e.Receiving;
 using LabMiddleware.Orders.Pdf.Ingestion;
 using LabMiddleware.Persistence;
 using LabMiddleware.Persistence.Entities;
@@ -38,7 +40,8 @@ internal sealed class PipelineTestHost : IAsyncDisposable
         _ingestion = new Bs200eJournalIngestion(receiver.Options, new ReceivedMessageStore(factory), receiver.Clock, NullLogger<Bs200eJournalIngestion>.Instance);
 
         // El sondeo usa el reloj real: la ventana de 48 h se compara con la fecha real de los archivos.
-        var pdfOptions = new PdfFolderOptions { Folder = _sharedFolder, CopyFolder = Path.Combine(root, "copias") };
+        PdfCopyFolder = Path.Combine(root, "copias");
+        var pdfOptions = new PdfFolderOptions { Folder = _sharedFolder, CopyFolder = PdfCopyFolder };
         _pdfPoller = new PdfFolderPoller(pdfOptions, new ReceivedPdfStore(factory), TimeProvider.System, NullLogger<PdfFolderPoller>.Instance);
 
         // El cruce usa el reloj del receptor: así la espera del protocolo se mide contra la hora de llegada.
@@ -62,6 +65,11 @@ internal sealed class PipelineTestHost : IAsyncDisposable
     public ProtocolActions Protocols { get; }
 
     public FixedTimeProvider Clock => _receiver.Clock;
+
+    /// <summary>Donde quedan los archivos del diario del equipo, uno por día (H12).</summary>
+    public string JournalDeviceFolder => MessageJournal.GetDeviceFolder(_receiver.Options.ResolveJournalFolder(), Bs200eTcpReceiver.DeviceName);
+
+    public string PdfCopyFolder { get; }
 
     public static async Task<PipelineTestHost> StartAsync()
     {

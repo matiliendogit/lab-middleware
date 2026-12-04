@@ -1,5 +1,6 @@
 using LabMiddleware.Application.Cross;
 using LabMiddleware.Domain.Cross;
+using LabMiddleware.Host.Retention;
 using LabMiddleware.Orders.Pdf.Ingestion;
 using LabMiddleware.Persistence;
 using LabMiddleware.Persistence.Entities;
@@ -11,6 +12,7 @@ namespace LabMiddleware.Host.Api;
 /// <param name="DeviceConnectedSince">Desde cuándo está conectado el BS-200E; null si no lo está.</param>
 /// <param name="DeviceDisconnectedSince">Desde cuándo está desconectado; null si nunca se conectó o si está conectado.</param>
 /// <param name="PdfFolderAvailable">Null si todavía no hubo una vuelta del sondeo.</param>
+/// <param name="OverdueCount">Resultados sin resolver que superaron la retención (doc 03 §6): no se purgan, se avisan.</param>
 public sealed record StatusDto(
     DateTimeOffset? DeviceConnectedSince,
     DateTimeOffset? DeviceDisconnectedSince,
@@ -19,7 +21,8 @@ public sealed record StatusDto(
     DateTimeOffset? PdfFolderPolledAt,
     int UnassignedCount,
     int ReviewCount,
-    int WaitingCount);
+    int WaitingCount,
+    int OverdueCount);
 
 internal static class StatusEndpoints
 {
@@ -29,7 +32,11 @@ internal static class StatusEndpoints
     }
 
     private static async Task<StatusDto> GetStatusAsync(
-        IDbContextFactory<LabDbContext> contextFactory, ICrossStore crossStore, PdfFolderPoller pdfPoller, CancellationToken cancellationToken)
+        IDbContextFactory<LabDbContext> contextFactory,
+        ICrossStore crossStore,
+        PdfFolderPoller pdfPoller,
+        RetentionStatus retention,
+        CancellationToken cancellationToken)
     {
         await using LabDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -55,6 +62,7 @@ internal static class StatusEndpoints
             folder?.PolledAt,
             unassigned,
             openCaseTypes.Count - unassigned,
-            waiting.Count);
+            waiting.Count,
+            retention.OverdueCount);
     }
 }

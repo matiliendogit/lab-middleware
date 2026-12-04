@@ -76,7 +76,7 @@ Numeración de [01](01-vision-alcance-decisiones.md) §3. Las tachadas o cerrada
 - Componentes **MUI**, paleta apta para salud en blanco, gris y azul, contraste WCAG AA y el color nunca como única señal (D32, [07](07-interfaz-y-salida.md) §1.1).
 
 ### Operación
-- Jornada de 7:00 a 7:00; a las 7:00 del día D se purga la jornada D-2; nunca se purga lo que esté sin asignar o en revisión (D20).
+- Jornada de 7:00 a 7:00; a las 7:00 del día D se purga la jornada D-2, diario incluido; nunca se purga lo que esté sin asignar, en revisión o esperando protocolo, y se avisa en la barra de estado (D20, H12).
 - ReceptorLis 2.1 se apaga cuando arranca el middleware: no pueden escuchar los dos el puerto 5150 (P-D8).
 
 ## 4. Pendientes
@@ -101,7 +101,7 @@ Numeración de [01](01-vision-alcance-decisiones.md) §3. Las tachadas o cerrada
 | Unidades, decimales y redondeo de las pruebas que no están en los informes de ejemplo | Laboratorio, con la pantalla *Parámetr* del equipo (P-D4, P10 base) |
 | Verificar los códigos de práctica "sin verificar" (25 pruebas, ácido úrico 905 y CPK 190 incluidos; antes decía 18, pero no contaba las calculadas, las tipeadas, las 3 de LDL ni PCR GT LAB: corregido en H6, 03/12) | Se verifican solos con protocolos reales (D28) |
 | ~~Licencia de QuestPDF~~ | **Cerrado (03/12):** la hoja se imprime desde el navegador, sin QuestPDF (K13, H11) |
-| Backups de PostgreSQL: destino (otro disco u otra PC) | Laboratorio (P-D5) |
+| Backups de PostgreSQL: destino (otro disco u otra PC). Los scripts ya están (H12): falta elegir dónde | Laboratorio (P-D5) |
 | Impresora | Laboratorio (Q10); no bloquea: se imprime desde el navegador |
 | ~~Datos del paciente en la hoja~~ | **Decisión de MATI (03/12):** número, fecha, paciente, edad, médico, obra social y renglón libre (Q7, H11) |
 | Rangos de referencia: no definidos y el equipo no los tiene; no se marca "fuera de rango" | Laboratorio (P-D9) |

@@ -5,12 +5,14 @@ using LabMiddleware.Application.Ingestion;
 using LabMiddleware.Application.Orders;
 using LabMiddleware.Host.Api;
 using LabMiddleware.Host.Receiving;
+using LabMiddleware.Host.Retention;
 using LabMiddleware.Instruments.Bs200e.Ingestion;
 using LabMiddleware.Instruments.Bs200e.Receiving;
 using LabMiddleware.Orders.Pdf.Ingestion;
 using LabMiddleware.Persistence;
 
 const string ConnectionStringName = "LabMiddleware";
+const string PurgeConnectionStringName = "LabMiddlewarePurge";
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -61,6 +63,19 @@ builder.Services.AddSingleton<ReviewActions>();
 builder.Services.AddSingleton<AssignmentActions>();
 builder.Services.AddSingleton<ProtocolActions>();
 builder.Services.AddSingleton<MappingStore>();
+
+// Retención (H12, D20): la purga corre con su propio rol (lab_purge), el único que puede borrar lo recibido.
+string purgeConnectionString =
+    builder.Configuration.GetConnectionString(PurgeConnectionStringName)
+    ?? throw new InvalidOperationException(
+        $"Falta ConnectionStrings:{PurgeConnectionStringName} (rol lab_purge). En desarrollo va en user secrets; en LABO-05, en appsettings.Production.json.");
+RetentionOptions retentionOptions =
+    builder.Configuration.GetSection(RetentionOptions.SectionName).Get<RetentionOptions>() ?? new RetentionOptions();
+
+builder.Services.AddSingleton(retentionOptions);
+builder.Services.AddSingleton(new RetentionPurge(purgeConnectionString));
+builder.Services.AddSingleton<RetentionStatus>();
+builder.Services.AddHostedService<RetentionService>();
 
 // API (H10a): errores como ProblemDetails, enums por nombre y contrato OpenAPI en /openapi/v1.json.
 builder.Services.AddProblemDetails();

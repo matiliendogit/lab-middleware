@@ -1,4 +1,5 @@
 import FolderIcon from '@mui/icons-material/Folder'
+import HistoryIcon from '@mui/icons-material/History'
 import LinkIcon from '@mui/icons-material/Link'
 import LinkOffIcon from '@mui/icons-material/LinkOff'
 import MailIcon from '@mui/icons-material/Mail'
@@ -46,6 +47,15 @@ export default function StatusBar() {
       <Chip size="small" color="warning" variant="outlined" label={`Sin asignar: ${status.unassignedCount}`} />
       <Chip size="small" color="warning" variant="outlined" label={`En revisión: ${status.reviewCount}`} />
       <Chip size="small" color="info" variant="outlined" label={`Esperando protocolo: ${status.waitingCount}`} />
+      {status.overdueCount > 0 && (
+        // Doc 03 §6: lo sin resolver no se purga solo; se avisa para que el operador decida.
+        <Chip
+          size="small"
+          color="warning"
+          icon={<HistoryIcon />}
+          label={`Sin resolver de jornadas anteriores: ${status.overdueCount}`}
+        />
+      )}
     </Stack>
   )
 }
