@@ -127,4 +127,5 @@ Numeración de [01](01-vision-alcance-decisiones.md) §3. Las tachadas o cerrada
 | [08](08-pruebas-y-riesgos.md) | Escenarios de prueba y riesgos |
 | [09](09-mapeo-codigos-bs200e.md) | Los 46 códigos del equipo |
 | [11](11-plan-de-implementacion.md) | Plan de implementación por hitos y despliegue |
+| [12](12-guia-instalacion-labo-05.md) | Guía paso a paso para instalar, probar, actualizar y volver atrás en LABO-05 (H13) |
 | [RESUMEN](RESUMEN-CONTEXTO-PROYECTO.md) | Resumen compacto para pegar como contexto en otra conversación |

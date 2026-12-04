@@ -72,6 +72,7 @@ Las mismas ideas, aplicadas al front:
 - Comandos backend: `dotnet build`, `dotnet test`, `dotnet run --project src/LabMiddleware.Host`.
 - Comandos front (desde H10, en `web/`): `npm install`, `npm run dev` (con *proxy* a la API local), `npm run lint`, `npm run test`, `npm run build` (deja el resultado en `wwwroot` del Host, fuera de git), `npm run gen:api` (tipos desde `api/openapi.json` después de cambiar la API).
 - Simulador: `dotnet run --project tools/Bs200eSim -- <comando>` (ver doc 11, H4).
+- Paquete para LABO-05 (H13): `.\tools\deploy\Publish-LabMiddleware.ps1` deja `artifacts\LabMiddleware-<versión>.zip` (fuera de git); la versión está en `Directory.Build.props`. La instalación y las actualizaciones siguen `docs/12-guia-instalacion-labo-05.md`.
 - Datos de prueba reales: `datos-locales/` (ver `tests/mocks/README.md`).
 - Protocolos PDF (H7): sección `PdfFolder` de appsettings. En desarrollo, el Host lee `pdf-entrada` y copia a `pdf-copias`, las dos junto al programa (`bin/`, fuera de git). Solo toma los PDF modificados en las últimas 48 h. Los PDF mock de las pruebas se generan con `tests/Shared/Pdf` (copian los 2 ejemplos, con un DNI inventado). Ningún PDF va a git.
 
