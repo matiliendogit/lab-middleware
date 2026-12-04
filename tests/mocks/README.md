@@ -35,7 +35,13 @@ Generados copiando la estructura exacta del mensaje real 1 del anexo A (mismos c
 | `05_varios_protocolos.bin` | `167604/5 PEREZ` | 24 | GLU | Se expande a 167604 y 167605; sin PDF: "esperando protocolo" |
 | `06_apellido_no_coincide.bin` | `167541 GOMEZ` | 25 | COL | "Sin asignar" con el 167541 propuesto |
 
+**02/12:** se corrigieron horas imposibles en `MSH-7` de los mocks 01 y 02 (`…080063` y similares). El generador sumaba segundos al número `HHmmss` como si fuera un entero; ahora las horas son reales (08:00:07 a 08:01:52), con el mismo largo, así que no cambió ningún tamaño ni separador.
+
 Valores tomados de informes ficticios. **Las unidades son ilustrativas**: solo GLU (g/L) y GOT/GPT (U/L) están confirmadas en mensajes reales.
+
+La estructura de los mocks (marco, segmentos, separadores, cantidad de mensajes) y la de los archivos de `datos-locales/bs200e/` la verifican las pruebas de `tests/LabMiddleware.Instruments.Bs200e.Tests` (`MockMessageTests` y `LocalDataMessageTests`).
+
+Los mocks también viajan con `Bs200eSim`: se copian a la carpeta `scenarios/` de la herramienta y se mandan con `Bs200eSim scenario <nombre>`, por ejemplo `scenario 01_167541_rutina`. Así sirven también en LABO-05 (H13), donde no está el repositorio.
 
 ## PDF de protocolo
 

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit.Analyzers" />
+    <PackageReference Include="NUnit3TestAdapter" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\LabMiddleware.Host\LabMiddleware.Host.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Ayudas compartidas: receptor de prueba, lector de ACK, rutas de datos, base de prueba y PDF mock. -->
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Shared\Database\*.cs" Link="Shared\Database\%(Filename)%(Extension)" />
+    <Compile Include="..\Shared\Pdf\*.cs" Link="Shared\Pdf\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+    <Using Include="LabMiddleware.TestSupport" />
+  </ItemGroup>
+
+</Project>

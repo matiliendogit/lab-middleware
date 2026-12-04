@@ -1,0 +1,38 @@
+<!--
+  Versiones de los paquetes NuGet de toda la solución (Central Package Management).
+  Cada .csproj pide el paquete sin versión; la versión se cambia solo acá.
+-->
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <ItemGroup Label="Producción">
+    <!-- Misma versión que el runtime de .NET 10 instalado. -->
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
+    <!-- El Host como servicio de Windows en LABO-05 (H13), con el registro en el Visor de eventos. -->
+    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.12" />
+
+    <!-- PostgreSQL con EF Core (decisión de MATI, 03/12). Design solo sirve para generar migraciones. -->
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
+    <!-- Tablas y columnas en snake_case (raw_message, received_at), como en el doc 03. -->
+    <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
+
+    <!-- Contrato de la API (H10a): ASP.NET Core arma el OpenAPI y la prueba lo guarda en api/openapi.json. -->
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
+
+    <!-- Lector de PDF (Apache 2.0, doc 02 §6). Las pruebas usan su escritor para generar los PDF mock. -->
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
+  </ItemGroup>
+
+  <ItemGroup Label="Pruebas">
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <!-- Pruebas de la API contra el Host real (H10a). -->
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.12" />
+    <!-- NUnit 4 y no 5: la 5.0 salió en 09/2026 y NUnit.Analyzers todavía es de la línea 4. -->
+    <PackageVersion Include="NUnit" Version="4.6.1" />
+    <PackageVersion Include="NUnit.Analyzers" Version="4.15.0" />
+    <PackageVersion Include="NUnit3TestAdapter" Version="6.3.1" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,15 @@
+<!--
+  Opciones comunes a todos los proyectos de la solución.
+  MSBuild lee este archivo antes que cada .csproj: así no se repiten en cada uno.
+-->
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Una advertencia (por ejemplo, un posible null) se corrige en el momento, no se acumula. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- La versión que se instala en LABO-05 (H13). Sale en el registro al arrancar y en el nombre del paquete. -->
+    <Version>1.0.0-rc1</Version>
+  </PropertyGroup>
+</Project>

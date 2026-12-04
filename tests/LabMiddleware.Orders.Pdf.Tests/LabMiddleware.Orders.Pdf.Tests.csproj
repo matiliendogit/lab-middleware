@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit.Analyzers" />
+    <PackageReference Include="NUnit3TestAdapter" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\LabMiddleware.Orders.Pdf\LabMiddleware.Orders.Pdf.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Rutas de datos: los PDF de ejemplo están en datos-locales/pdf (fuera de git). -->
+    <Compile Include="..\Shared\TestPaths.cs" Link="Shared\TestPaths.cs" />
+    <!-- PDF mock con la forma de los del LIS; también los usa LabMiddleware.Scenarios.Tests. -->
+    <Compile Include="..\Shared\Pdf\*.cs" Link="Shared\Pdf\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+    <Using Include="LabMiddleware.TestSupport" />
+  </ItemGroup>
+
+</Project>

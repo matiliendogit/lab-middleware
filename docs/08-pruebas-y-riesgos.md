@@ -57,6 +57,18 @@ Escenarios con protocolos sintéticos y los resultados del anexo A:
 20. LDL calculada con TG = 150 o LDL = 70 → criterio no cumplido (límites excluidos).
 21. Retención: resultado a las 6:50 del 1/12 → sigue visible el 1/12 todo el día y se purga el 2/12 a las 7:00; un resultado "sin asignar" de la jornada D-2 no se purga y queda con aviso; PC apagada a las 7:00 → la purga corre al arrancar.
 
+**Qué hito cubre cada escenario (decisión de MATI, 03/12):**
+
+| Hito | Escenarios |
+|---|---|
+| H8b | 1, 2, 4 (muestras), 5, 6, 7, 8, 12, 16, 17, 18 y 19, más la dilución automática (D33) y el `replay` de las capturas |
+| H8c | 3, 4 (apellido), 13, 15 y 20 |
+| H9a | 9, 11 y 14 (valores, concurrencia y operandos) |
+| H9b | 10 (edición del número de protocolo) |
+| H12 | 21 |
+
+H8a no tiene escenarios de esta lista: tiene sus propias pruebas de protocolos y reimpresiones.
+
 ### 2.4 Entrada de PDF
 
 Base: los dos protocolos ficticios del 30/11 (`P 167662 GIMENEZ.pdf`, `P 167541 LEZANO.pdf`). Resultado esperado de cada uno: los campos y la lista de [05](05-entrada-de-protocolos-pdf.md) §2. Casos a agregar: protocolo de varias páginas **[Pendiente]**, sin renglón libre, con código desconocido, misma impresión dos veces (hash distinto, contenido igual), reimpresión con un estudio agregado, archivo a medio copiar, archivo dañado, y un protocolo con nombre del paciente largo (para verificar que las anclas toleran el corrimiento de la columna derecha).
@@ -102,7 +114,7 @@ Para resolver pendientes de la base que solo se ven con el equipo:
 | K10 | La PC del BS-200E usa Windows 7, sin parches de seguridad. | Cierta | Medio | Subred de equipos aislada ([02](02-arquitectura-general.md) §5.2). Fuera del control del middleware. | Abierto |
 | K11 | **Construir de más** por la meta de LIS completo: demoras sin beneficio en la versión 1. | Media | Medio | Interfaces sí, implementaciones alternativas no, hasta tener un caso real ([02](02-arquitectura-general.md) §1). | Vigilar |
 | K12 | Proceso único: una falla en la web afecta la recepción. | Baja | Alto | Aislamiento interno; frontera en el diario para separar el receptor si hace falta ([02](02-arquitectura-general.md) §6). | Mitigado |
-| K13 | Licencia de QuestPDF no aplicable a la organización. (.NET 10 LTS ya confirmado.) | Desconocida | Bajo: se cambia de biblioteca | Verificar la licencia antes del hito de la hoja; alternativa: otra biblioteca de PDF. | Abierto |
+| K13 | Licencia de QuestPDF no aplicable a la organización. (.NET 10 LTS ya confirmado.) | — | — | **Cerrado (03/12, decisión de MATI):** la hoja es una vista imprimible del navegador, sin biblioteca de PDF (H11). | Cerrado |
 | K14 | Pruebas con el simulador actual darían falsa confianza (formato distinto). | Alta si se usa | Alto | R38: solo bytes reales. | Cubierto por diseño |
 | K15 | Se cambia la configuración del equipo (códigos, unidades, decimales) y no se actualiza el mapeo. | Media | Medio | Un código de `OBX-3` sin mapeo va a "sin asignar" (no se pierde); unidad recibida distinta de la del mapeo genera aviso. | Cubierto por diseño |
 | K17 | Los PDF se generan imprimiendo a "Microsoft Print To PDF" **[Hecho]**: si es un paso manual, alguien puede olvidarlo o tipear mal el nombre o la carpeta. | Depende de Q11 | Medio: los resultados quedan esperando protocolo | El nombre del archivo no se usa como dato; aviso de "esperando protocolo" con antigüedad; protocolo creado a mano. Si es manual, evaluar con el proveedor del LIS una salida automática. | Abierto, Q11 |

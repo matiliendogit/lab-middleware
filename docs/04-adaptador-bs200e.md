@@ -9,9 +9,9 @@ Implementa el contrato de adaptador de [02](02-arquitectura-general.md) §3.1 pa
 | Rol | El middleware escucha; el equipo (su PC) se conecta como cliente. | [Hecho] |
 | Puerto | Configurable por equipo; hoy 5150. | R1 |
 | IP autorizadas | Lista por equipo; hoy 172.16.0.113 (y 127.0.0.1 para pruebas locales). Una conexión de otra IP se cierra en el acto y se registra. | R1, [Hecho] |
-| Inactividad | Sin tiempo de espera de lectura. Se activa *keepalive* de TCP del sistema operativo solo para detectar conexiones muertas, sin cerrar por silencio. | R2 [Propuesta para keepalive] |
+| Inactividad | Sin tiempo de espera de lectura. Se activa *keepalive* de TCP del sistema operativo solo para detectar conexiones muertas, sin cerrar por silencio (desde H4a: primera pregunta a los 5 min sin tráfico, después cada 30 s). | R2 [Propuesta para keepalive] |
 | Reconexión | Se acepta una conexión nueva en cualquier momento. Si llega una nueva con otra abierta del mismo equipo, se mantiene la nueva y la vieja se cierra con motivo "reemplazada". | R3 [Propuesta] |
-| Registro | Cada apertura y cierre, con motivo, en `conexion`. | R3 |
+| Registro | Cada apertura y cierre, con motivo, en `conexion`. Desde H4a, en el registro técnico (`ILogger`). Desde H5b, además, como registros `ConnectionOpened` y `ConnectionClosed` del diario, que la ingesta lleva a `device_connection`; el receptor no toca la base. Motivos: cierre remoto, reemplazada por una conexión nueva, apagado del servicio, error, y "sin cierre registrado" para una conexión que quedó abierta por un corte del servicio (la cierra la ingesta al ver la siguiente apertura). | R3 |
 | Estado | Conectado desde, último mensaje, mensajes del día. "Sin mensajes" no es falla. | R4, R36 |
 
 **[Supuesto]** que el equipo usa una sola conexión por sesión, como se vio **[Hecho]**. Si abriera varias simultáneas, el diseño las acepta igual (cada una tiene su búfer).
@@ -35,14 +35,26 @@ stateDiagram-v2
 - Se separa por el marco, nunca por lecturas TCP (R5). Un búfer por conexión acumula bytes entre lecturas.
 - Tamaño máximo de mensaje configurable (propuesta: 64 KB, más de 200 veces lo observado **[Hecho]** ~300 bytes). Protege contra un marco que nunca se cierra.
 - Un `0x0B` dentro de un mensaje abierto: se registra como anomalía, se guarda lo anterior como fragmento y se empieza un mensaje nuevo. [Propuesta] No se observó.
-- Bytes fuera de marco: se guardan en el diario como fragmento, sin ACK.
+- Bytes fuera de marco: se guardan en el diario como fragmento, sin ACK. Salen como fragmento cuando llega un `0x0B` o cuando termina cada lectura: no quedan retenidos esperando la próxima.
+- Un `0x1C` seguido de `0x0B`: el `0x1C` queda dentro del mensaje y el `0x0B` se trata como un inicio dentro de un mensaje abierto (regla de arriba).
+- Ningún byte se descarta: un mensaje que supera el máximo sale entero como fragmento y lo que sigue, hasta el próximo `0x0B`, se trata como fuera de marco. Al cerrarse la conexión, un mensaje sin cierre también sale como fragmento.
+- Implementado en H2: `MllpFrameSplitter` (`LabMiddleware.Instruments.Bs200e/Framing`).
 
 ### 2.2 Diario
 
-- Archivo de solo agregado por día y por equipo, en disco local del host.
-- Cada registro: momento de llegada (reloj host, ms), id de conexión, IP remota, longitud y bytes exactos.
-- Se fuerza la escritura a disco (equivalente a `fsync`) **antes** del ACK (R8, R12). En ReceptorLis 2.1 esto llevó casi todo el tiempo de respuesta (22 a 38 ms en total) **[Hecho]**: es aceptable.
-- Si la escritura falla, **no se responde ACK** (R12) y se registra el error. Qué hace el equipo sin ACK es **[Pendiente]** P8.
+- Archivo de solo agregado por día y por equipo, en disco local del host: `{carpeta}/BS-200E/AAAA-MM-DD.jsonl`, por día **calendario** del host. La purga por jornada (H12) borra un archivo cuando todo su contenido venció, así que el diario puede durar hasta 7 h más que la interpretación (lo que el doc 03 §6 hasta sugiere).
+- Cada registro: momento de llegada (reloj host, ms, con zona), id de conexión, IP y puerto remotos, tipo (mensaje o fragmento con su motivo) y bytes exactos. La longitud sale de los bytes.
+- **Formato (decisión de MATI, 02/12): JSON Lines**, una línea por registro, con los bytes en base64. Se abre con cualquier editor y una línea cortada no es JSON válido.
+- **Posición** de un registro = byte donde empieza su línea. Con el nombre del archivo es la clave de idempotencia de H5 (`mensaje_crudo.diario_archivo`, `diario_posicion`).
+- **Línea cortada por un apagón:** al reabrir el archivo, si no termina en salto de línea se agrega uno, para que el registro siguiente no se mezcle. El lector cuenta las líneas ilegibles y no las oculta.
+- Se fuerza la escritura a disco (equivalente a `fsync`) **antes** del ACK (R8, R12). En ReceptorLis 2.1 esto llevó casi todo el tiempo de respuesta (22 a 38 ms en total) **[Hecho]**: es aceptable. En la PC de desarrollo, el 02/12: ACK entre 2,6 y 7,7 ms por mensaje, con la escritura forzada incluida, salvo el primero después de arrancar el servicio (57 a 76 ms, por la compilación JIT y la primera apertura del diario).
+- Si la escritura falla, **no se responde ACK** (R12), se registra el error y la conexión sigue abierta. Qué hace el equipo sin ACK es **[Pendiente]** P8.
+- Implementado en H4a: `MessageJournal` y `JournalReader` (`LabMiddleware.Instruments.Bs200e/Journal`); el receptor en `Receiving/Bs200eTcpReceiver`. La carpeta va en `Bs200e:JournalFolder` de appsettings (D29); si es relativa, se toma desde la carpeta del programa.
+- **Desde H5b (03/12):**
+  - **ACK en el registro (decisión de MATI):** el receptor arma el ACK antes de guardar, con la hora de llegada como `MSH-7`, y lo guarda en el mismo registro (`ack`); recién después de la escritura forzada lo manda. Sigue siendo una sola escritura por mensaje, y el ACK llega a `raw_message.ack_bytes` aunque el proceso se corte justo después de mandarlo.
+  - **Eventos de conexión:** registros `ConnectionOpened` y `ConnectionClosed` (con `closeReason`), sin bytes. Al detenerse, el receptor espera que cada conexión guarde lo pendiente y su cierre.
+  - **Lectura desde una posición:** `JournalReader.ReadFrom(archivo, posición)` lee solo líneas completas; una línea a medio escribir queda para la próxima lectura. Los diarios anteriores, sin `ack` ni `closeReason`, se siguen leyendo.
+  - La ingesta (`Ingestion/Bs200eJournalIngestion`) sigue el diario y guarda en la base; ver [02](02-arquitectura-general.md) §4.
 
 ## 3. ACK
 
@@ -56,11 +68,13 @@ Reglas (R9, R10, R13):
 ```
 
 3. Una sola escritura al socket con el marco completo.
-4. El ACK enviado se guarda en `mensaje_crudo.ack_bytes`.
+4. El ACK enviado se guarda en `mensaje_crudo.ack_bytes`. Desde H5b viaja en el mismo registro del diario que el mensaje (§2.2).
 
 **Qué pasa con un `ORU^R01` que no se puede interpretar** (por ejemplo, falta el `OBX`). [Propuesta]: si los bytes quedaron guardados, se responde **AA** igual y el mensaje va a revisión como "no interpretable". Motivo: el rechazo (`AE`/`AR`) dispara alarmas en el equipo **[Manual]** y no se probó **[Pendiente]**; la base pide no usarlo sin probarlo. Consecuencia: el equipo da por entregado algo que el middleware no supo leer, y solo la cola de revisión lo hace visible. Riesgo K2 en [08](08-pruebas-y-riesgos.md).
 
-Para responder hacen falta `MSH-3`, `MSH-4`, `MSH-10` y `MSH-16`. Si el `MSH` mismo no se puede leer, no se responde (no hay con qué armar el ACK) y se registra.
+Para responder hacen falta `MSH-3`, `MSH-4`, `MSH-10` y `MSH-16`. Si el `MSH` mismo no se puede leer, no se responde (no hay con qué armar el ACK) y se registra. **[Propuesta]** Lo mismo si `MSH-10` llega vacío: el equipo no podría asociar el ACK a ningún mensaje. Si falta `MSH-3`, `MSH-4` o `MSH-16`, se devuelven vacíos (R7). No se observó ninguno de estos casos.
+
+Implementado en H2: `MshHeader` lee esos campos (más `MSH-7` y `MSH-9`, que también van a `mensaje_crudo`) sin esperar al parser completo, y `AckBuilder` arma el ACK (`LabMiddleware.Instruments.Bs200e/Acknowledgement`).
 
 ## 4. Parseo
 
@@ -98,11 +112,12 @@ Actualizado el 30/11. `PID-5` se conserva siempre completo y se descompone así:
 | 1 | Quitar espacios a la izquierda. Si no empieza con dígito: sin protocolo, revisión. | R19, R20 |
 | 2 | **Protocolo base** = dígitos iniciales. Puede seguir espacio, letra o `/`. | R19, **[Hecho]** en la lista de rutina |
 | 3 | **Varios protocolos:** si a los dígitos les sigue `/` y más dígitos, cada sufijo **reemplaza tantos dígitos finales del número base como dígitos tenga**: `167604/5` → 167605; `167599/600` → 167600; `167609/10` → 167610. Se repite por cada barra (hasta 3 protocolos es lo habitual; con más de 3, aviso). **Es ambiguo, y va a revisión sin expandir, si:** el número obtenido no es mayor que el anterior (`167609/5` daría 167605, ¿o se quiso 167615?), el sufijo es más largo que el número base, o hay más de una lectura posible. El operador confirma. | D26, Q22 **[Lab]** |
-| 4 | **Dilución:** buscar en el resto `DIL 1/N` (siempre así **[Lab]**, Q21; se toleran mayúsculas o minúsculas y espacios de más). El factor propuesto es N. Si aparece `DIL` con otra forma, se marca "dilución sin factor" y va a revisión. | D25 |
+| 4 | **Dilución:** buscar en el resto `DIL 1/N` (siempre así **[Lab]**, Q21; se toleran mayúsculas o minúsculas y espacios de más). **[Decisión] (MATI, 02/12):** los espacios son opcionales (`DIL1/5`, `dil 1 / 5`) y N tiene que ser 2 o más (`DIL 1/1` no diluye). El factor propuesto es N. Si aparece `DIL` con otra forma (`dil 1:5`, `DIL` solo, `DIL 1/0`), se marca "dilución sin factor" y va a revisión. Un apellido que empieza con DIL (`DILLON`) no cuenta. | D25 |
 | 5 | Lo que queda es **texto extra** (apellido, iniciales, habitación). Se muestra y se usa como señal en el cruce. | R19, R32 |
 
 **Ambigüedad entre `/` de protocolo y `/` de dilución.** `167604/5` (barra pegada al número) es varios protocolos; `167604 DIL 1/5` (barra después de `DIL 1`) es dilución. La regla 3 solo mira la barra pegada a los dígitos iniciales, y la regla 4 solo la que sigue a `DIL`. Un caso como `167604 1/5` sin `DIL` no es ninguno de los dos: va a revisión.
 
+- **Dónde vive (decisión de MATI, 02/12):** en `LabMiddleware.Domain` (`Samples/ProtocolNumberParser`), no en el adaptador, porque es una convención del laboratorio y sirve para cualquier equipo. El adaptador entrega `PID-5` tal como llegó. Si varios protocolos son ambiguos, queda solo el número base. Con más de 3 protocolos se expanden igual, con aviso.
 - **[Pendiente]** P2: tildes y ñ en el texto extra. No afectan los dígitos.
 - Riesgo: un número pegado en el texto extra (habitación sin `H`) se tomaría como parte del protocolo. Se mitiga en el cruce: un número que no existe como protocolo no se asigna.
 
@@ -110,13 +125,15 @@ Actualizado el 30/11. `PID-5` se conserva siempre completo y se descompone así:
 
 - `obx5_texto` siempre, tal como llegó.
 - Si `OBX-2` = `NM`: convertir con punto decimal fijo y cultura invariante a decimal exacto (R24). Si falla la conversión: valor numérico nulo y revisión.
-- Si `OBX-2` = `ST`: solo texto (R26). **[Pendiente]** no observado.
+- Si `OBX-2` = `ST`: solo texto, sin revisión (R26). **[Pendiente]** no observado.
+- Si `OBX-2` es otro valor: solo texto y revisión.
 - Redondeo para mostrar: en la interpretación, no en el parseo (R25).
+- Implementado en H3: `Bs200eMessageParser` (`LabMiddleware.Instruments.Bs200e/Parsing`). Lo que no entiende no lo descarta ni tira error: devuelve el resultado con sus problemas (`ParseIssue`) o el mensaje como no interpretable con su motivo, para revisión.
 
 ### 4.3 Horas (R28, R29)
 
 - `recibido_en`: reloj host con ms.
-- `MSH-7`, `OBR-7`, `OBX-14`: se guardan como texto, sin convertir, y además parseadas como "hora local del equipo" sin zona.
+- `MSH-7`, `OBR-7`, `OBX-14`: se guardan como texto, sin convertir. `MSH-7` y `OBR-7` además se convierten como "hora local del equipo" sin zona; `OBX-14` queda solo como texto, porque es igual a `OBR-7` (base §6). Una hora vacía queda nula (R7); una que vino y no es válida, nula y a revisión.
 - Desfase = `recibido_en` − `MSH-7`, en segundos, por mensaje. El 28/11 fue ~22 s **[Hecho]**.
 - Nunca se ordena ni se calcula demora mezclando relojes sin aplicar el desfase (R29). La interfaz ordena por `recibido_en`.
 
@@ -127,6 +144,8 @@ Actualizado el 30/11. `PID-5` se conserva siempre completo y se descompone así:
 ## 5. Normalización
 
 El resultado parseado se convierte en `resultado_recibido` ([03](03-modelo-de-datos.md)) y se entrega al núcleo con los campos del contrato normalizado ([02](02-arquitectura-general.md) §3.1). El núcleo no lee HL7.
+
+Implementado en H5b: `Ingestion/Bs200eRecordConverter` arma un `ReceivedMessage` (`Application/Ingestion`) con los bytes, el ACK, los campos del `MSH`, el estado del parseo, el desfase de reloj y, por cada resultado, la lectura de `PID-5` del dominio. Un pedazo queda como `NotApplicable`; un mensaje que no se pudo interpretar, como `Error` con su motivo. Un mensaje con bytes `0x00` también va como `Error` sin campos de texto, porque PostgreSQL no admite ese carácter en `text`; sus bytes se guardan igual.
 
 ## 6. Qué falta saber del equipo y cómo afecta al adaptador
 

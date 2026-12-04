@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LabMiddleware.Application/LabMiddleware.Application.csproj" />
+    <Project Path="src/LabMiddleware.Domain/LabMiddleware.Domain.csproj" />
+    <Project Path="src/LabMiddleware.Host/LabMiddleware.Host.csproj" />
+    <Project Path="src/LabMiddleware.Instruments.Bs200e/LabMiddleware.Instruments.Bs200e.csproj" />
+    <Project Path="src/LabMiddleware.Orders.Pdf/LabMiddleware.Orders.Pdf.csproj" />
+    <Project Path="src/LabMiddleware.Persistence/LabMiddleware.Persistence.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Bs200eSim.Tests/Bs200eSim.Tests.csproj" />
+    <Project Path="tests/LabMiddleware.Domain.Tests/LabMiddleware.Domain.Tests.csproj" />
+    <Project Path="tests/LabMiddleware.Instruments.Bs200e.Tests/LabMiddleware.Instruments.Bs200e.Tests.csproj" />
+    <Project Path="tests/LabMiddleware.Orders.Pdf.Tests/LabMiddleware.Orders.Pdf.Tests.csproj" />
+    <Project Path="tests/LabMiddleware.Persistence.Tests/LabMiddleware.Persistence.Tests.csproj" />
+    <Project Path="tests/LabMiddleware.Scenarios.Tests/LabMiddleware.Scenarios.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Bs200eSim/Bs200eSim.csproj" />
+  </Folder>
+</Solution>

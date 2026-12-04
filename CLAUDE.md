@@ -32,13 +32,14 @@ Marcas en los documentos: **[Hecho]** observado, **[Manual]** del manual del equ
 El código lo tiene que poder leer y mantener **un programador junior**. Cuando dos criterios choquen, gana la claridad.
 
 - **Simple primero.** La solución más directa que cumpla el documento. Nada de complejidad "por si acaso".
-- **Abstraer solo donde hay una variación real.** Hoy son: el adaptador de cada equipo (`IInstrumentAdapter`), la entrada de pedidos (`IOrderSource`), el reloj (`IClock`, para probar la jornada de 7:00) y el acceso a datos que el núcleo necesita. **No** crear interfaces con una sola implementación "por SOLID", ni repositorios genéricos, ni mediadores, ni CQRS, ni fábricas de fábricas.
+- **Pasos explícitos** (pedido de MATI, 02/12). En una función compleja, cada paso va en su propia línea o en un método con un nombre que diga qué hace. No se encadenan LINQ largos, ternarios anidados ni expresiones "ingeniosas" para ahorrar líneas. Corto es bueno solo si se entiende de una lectura.
+- **Abstraer solo donde hay una variación real.** Hoy son: el adaptador de cada equipo (`IInstrumentAdapter`), la entrada de pedidos (`IOrderSource`), el reloj (`TimeProvider` de .NET, no una interfaz propia; decisión de MATI, 02/12; sirve para probar la jornada de 7:00 y la hora del ACK) y el acceso a datos que el núcleo necesita. **No** crear interfaces con una sola implementación "por SOLID", ni repositorios genéricos, ni mediadores, ni CQRS, ni fábricas de fábricas.
 - **SOLID con criterio:** una responsabilidad por clase y por método; depender de abstracciones solo en las fronteras de arriba; no forzar patrones donde una función alcanza.
 - **Clean code:** nombres que digan qué es (`ProtocolNumberParser`, no `Helper`), métodos cortos, sin números mágicos (constantes con nombre, por ejemplo `VerticalTab = 0x0B`), sin código muerto ni comentado.
 - **Comentarios justos y suficientes:** explican el **porqué**, no el qué. Cuando una regla viene de un documento, citarla: `// R12: no confirmar sin guardar los bytes`. Un comentario por bloque no obvio; ninguno en lo evidente.
 - **Errores:** no tragar excepciones. Lo que no se entiende va a revisión, con motivo, y queda en el registro.
 - **Asincronía:** `async`/`await` de punta a punta con `CancellationToken`; nada de `.Result` ni `.Wait()`.
-- **Pruebas:** **NUnit** (decisión de MATI, 02/12). Nombres que digan el caso (`Ack_IsByteIdenticalToManual_ExceptTimestamp`), Arrange/Act/Assert, una idea por prueba. Las que usan `datos-locales/` llevan `[Category("DatosLocales")]` y se saltean con `Assert.Ignore` si la carpeta no existe; la cultura `es-AR` se fija con `[SetCulture("es-AR")]`.
+- **Pruebas:** **NUnit** (decisión de MATI, 02/12). Nombres que digan el caso (`Ack_IsByteIdenticalToManual_ExceptTimestamp`), Arrange/Act/Assert, una idea por prueba. Las que usan `datos-locales/` llevan `[Category("DatosLocales")]` y se saltean con `Assert.Ignore` si la carpeta no existe; las que usan PostgreSQL llevan `[Category("BaseDeDatos")]` y se saltean si falta `database.local.json` (si está y la base no responde, fallan); la cultura `es-AR` se fija con `[SetCulture("es-AR")]` o con un fixture por cultura.
 - **Idioma de los nombres:** **inglés** para todo identificador: clases, métodos, variables, tablas y columnas de la base (decisión de MATI, 02/12). Comentarios, commits y textos al usuario, en español. Los nombres en español de los documentos (por ejemplo, las tablas de [03](docs/03-modelo-de-datos.md)) son conceptuales: se traducen al implementarlos (`mensaje_crudo` → `raw_message`).
 
 ### Front (React + TypeScript, carpeta `web/`)
@@ -48,13 +49,13 @@ Las mismas ideas, aplicadas al front:
 - **TypeScript estricto** (`"strict": true`), sin `any`. Los tipos de la API se **generan** desde `api/openapi.json`; no se escriben a mano.
 - **Componentes de función y hooks.** Un componente por archivo, en PascalCase, con el mismo nombre que el archivo (`ProtocolDetail.tsx`). Si un componente pasa de unas 150 líneas o hace dos cosas, se parte.
 - **Estructura fija:** `src/pages/` (una por pantalla de 07), `src/components/` (solo lo que se reutiliza de verdad), `src/api/` (todas las llamadas HTTP; ningún `fetch` fuera de ahí).
-- **Estado simple:** `useState` local primero; datos del servidor con una sola herramienta (la que se confirme en H10, sugerida TanStack Query). Nada de Redux ni contextos globales "por si acaso".
+- **Estado simple:** `useState` local primero; datos del servidor con **TanStack Query** (confirmada en H10, con consulta cada 5 s en lugar de SignalR). Nada de Redux ni contextos globales "por si acaso".
 - **Componentes: Material UI (MUI)**, la única librería de UI (D32). Colores **solo desde el tema** (`web/src/theme.ts`, copia de docs/07 §1.1: blanco, gris y azul): usar `color="primary"`, `"error"`, `"warning"`, etc., nunca colores sueltos como `#f00` en un componente. El color nunca es la única señal de un estado: siempre con texto o ícono. Sin CSS propio extenso ni otras librerías de componentes.
 - **Abstraer cuando hay repetición real** (tres veces), no antes: nada de componentes genéricos configurables con diez *props*.
 - **Sin lógica de negocio** (regla 13) y **sin aritmética con resultados** (regla 4).
 - **Textos al usuario en español**, fechas y horas con una única función de formato.
 - **Dependencias:** no agregar paquetes npm sin un motivo concreto; cada paquete nuevo se menciona en el resumen del hito.
-- **Calidad:** ESLint y Prettier con la configuración de la plantilla de Vite; `npm run lint` y `npm run build` sin errores. Pruebas con Vitest solo donde hay lógica de presentación.
+- **Calidad:** el linter de la plantilla de Vite (desde H10b es **oxlint**, sin Prettier); `npm run lint` y `npm run build` sin errores. Pruebas con Vitest solo donde hay lógica de presentación. TypeScript 5.9 en `web/`: `openapi-typescript` todavía no soporta la 7.
 - **Idioma de los nombres en el código:** inglés, igual que el backend. Comentarios y mensajes al usuario, en español.
 
 ## Entorno
@@ -62,11 +63,18 @@ Las mismas ideas, aplicadas al front:
 - .NET 10 SDK, Windows 10/11 de 64 bits. Proyecto principal: `src/LabMiddleware.Host` (API REST + servicio de Windows).
 - Interfaz: **front React + TypeScript (Vite)** en `web/`, que consume la API del Host (D31). La API sirve el front compilado desde `src/LabMiddleware.Host/wwwroot`. Node.js LTS solo en la PC de desarrollo; nunca en LABO-05. Componentes MUI con el tema de docs/07 §1.1 (D32).
 - Contrato de la API: `api/openapi.json`, generado por el Host y versionado en git.
-- PostgreSQL **18** local para desarrollo (la misma versión mayor que en LABO-05), escuchando solo en `localhost`; cadena de conexión en `appsettings.Development.json` o en *user secrets*, nunca en el repositorio.
+- PostgreSQL **17** local para desarrollo (la misma versión mayor que en LABO-05; la 18 no está probada en Windows 10, ver docs/11 §1.1), escuchando solo en `localhost`. Cadenas de conexión y claves nunca en el repositorio:
+  - Bases y roles: `tools/deploy/New-LabDatabase.ps1` (una vez por base, con el usuario `postgres`). En desarrollo hay tres bases: `lab_middleware` (el Host), `lab_middleware_test` (`LabMiddleware.Persistence.Tests`) y `lab_middleware_test_scenarios` (`LabMiddleware.Scenarios.Tests`). Las pruebas tienen bases separadas porque `dotnet test` corre los proyectos en paralelo.
+  - El Host lee `ConnectionStrings:LabMiddleware` (rol `lab_app`) de *user secrets*.
+  - `database.local.json`, en la raíz y fuera de git (`*.local.json`), tiene las cadenas de los tres roles para desarrollo (`development`) y pruebas (`test`).
+- Migraciones (EF Core, decisión de MATI del 03/12): siempre con el rol dueño `lab_owner`, nunca desde el servicio. `dotnet tool restore` una vez; `dotnet ef migrations add <Nombre> --project src/LabMiddleware.Persistence --output-dir Migrations` para crear una; `tools/dev/Update-DevDatabase.ps1` para aplicarlas a la base de desarrollo (las pruebas preparan la suya solas).
+- Catálogo de prácticas y mapeo de pruebas (H6): la semilla es `src/LabMiddleware.Persistence/Seed/bs200e-catalog.json` y la carga la migración `AddTestCatalog` una sola vez. Antes de producción, para cambiarla: editar el JSON (las pruebas de `CatalogSeedTests` lo comparan con el doc 09) y recrear la base de desarrollo. Una vez en producción, los cambios se hacen desde la web (H10), nunca editando el JSON.
 - Comandos backend: `dotnet build`, `dotnet test`, `dotnet run --project src/LabMiddleware.Host`.
-- Comandos front (desde H10, en `web/`): `npm install`, `npm run dev` (con *proxy* a la API local), `npm run lint`, `npm run test`, `npm run build` (deja el resultado en `wwwroot` del Host).
+- Comandos front (desde H10, en `web/`): `npm install`, `npm run dev` (con *proxy* a la API local), `npm run lint`, `npm run test`, `npm run build` (deja el resultado en `wwwroot` del Host, fuera de git), `npm run gen:api` (tipos desde `api/openapi.json` después de cambiar la API).
 - Simulador: `dotnet run --project tools/Bs200eSim -- <comando>` (ver doc 11, H4).
+- Paquete para LABO-05 (H13): `.\tools\deploy\Publish-LabMiddleware.ps1` deja `artifacts\LabMiddleware-<versión>.zip` (fuera de git); la versión está en `Directory.Build.props`. La instalación y las actualizaciones siguen `docs/12-guia-instalacion-labo-05.md`.
 - Datos de prueba reales: `datos-locales/` (ver `tests/mocks/README.md`).
+- Protocolos PDF (H7): sección `PdfFolder` de appsettings. En desarrollo, el Host lee `pdf-entrada` y copia a `pdf-copias`, las dos junto al programa (`bin/`, fuera de git). Solo toma los PDF modificados en las últimas 48 h. Los PDF mock de las pruebas se generan con `tests/Shared/Pdf` (copian los 2 ejemplos, con un DNI inventado). Ningún PDF va a git.
 
 ## Flujo de git
 
@@ -77,6 +85,7 @@ Repositorio remoto privado: `https://github.com/matiliendogit/lab-middleware.git
 - Ramas de trabajo, siempre desde `develop`, en minúscula y kebab-case: `feature/h0-esqueleto-solucion`, `fix/<desc>`, `docs/<desc>`, `chore/<desc>`, `test/<desc>`.
 - Commits con **Conventional Commits**, en español, con el hito como ámbito cuando lo hay: `feat(h2): separar mensajes por marco MLLP`, `test(h3): lectura de PID-5 con cultura es-AR`, `docs: corregir criterio de LDL en doc 03`.
 - Merges con `--no-ff`, para que cada rama quede visible en el historial.
+- Las ramas de trabajo se suben a GitHub y quedan ahí después del merge (decisión de MATI, 02/12).
 - `*.bin` y `*.pdf` son binarios en `.gitattributes`: los mocks viajan byte a byte (R8, R38). No quitarlo.
 
 ## Cómo cerrar un hito

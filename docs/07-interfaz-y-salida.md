@@ -5,7 +5,15 @@ Pantallas conceptuales: qué muestra cada una y qué acciones permite. No es un 
 ## 1. Criterios
 
 - **Menos pasos** (D12): sin inicio de sesión; las acciones frecuentes (asignar, aplicar factor, imprimir) a uno o dos clics.
-- **Actualización en vivo** en los 4 puestos: si un puesto asigna un resultado, los otros lo ven sin recargar. [Propuesta] Mecanismo: aviso por SignalR y nueva consulta a la API ([02](02-arquitectura-general.md) §6).
+- **Actualización en vivo** en los 4 puestos: si un puesto asigna un resultado, los otros lo ven sin recargar. **[Decisión] MATI (03/12):** sin SignalR. El front vuelve a pedir los datos a la API cada 5 s con TanStack Query, y enseguida después de cada acción propia. Lo de otro puesto aparece en 5 s como mucho.
+- **Acceso [Decisión] MATI (03/12):** cualquier PC de la LAN, sin usuarios (D12). Cada acción guarda la IP del puesto en la auditoría (doc 03 §5).
+- **Valores (H10a):** la API los manda como texto ya formateado, con coma, sin separador de miles y con los decimales del mapeo (`ValueFormatter`).
+  - **[Decisión] MATI (03/12):** sin decimales cargados, van como los manda el equipo, sin ceros de más (0.900000 → 0,9).
+  - El redondeo es medio hacia arriba y queda provisorio hasta confirmar el del LIS (P10).
+- **Bandeja (H10a):** qué pestaña lleva cada caso lo decide el backend (`ReviewTabs`).
+  - **Sin asignar:** protocolo no encontrado, prueba no pedida, código sin mapeo, variante inactiva y desasignado por el operador.
+  - **Revisión:** el resto.
+  - **Esperando protocolo:** los resultados pendientes sin caso.
 - **Tecnología:** front React + TypeScript que consume la API REST (D31). Las pantallas solo muestran y mandan acciones; las reglas (cruce, factor, redondeo, coma decimal) las aplica el backend.
 - **Conflictos entre puestos:** si dos operadores editan lo mismo a la vez, gana el primero y el segundo recibe un aviso con el valor nuevo; nunca se pisa en silencio. [Propuesta]
 - **Lo original siempre a un clic** (R33, R37).
@@ -125,7 +133,13 @@ Todo cambio de configuración queda en auditoría. Como todos pueden editar (D10
 
 ## 3. Hoja por protocolo
 
-Una hoja por protocolo (D13), generada como PDF; se imprime desde el navegador del puesto. La impresora se define más adelante (Q10).
+Una hoja por protocolo (D13); se imprime desde el navegador del puesto. La impresora se define más adelante (Q10).
+
+**Decisiones de MATI (03/12, H11):**
+- **Vista imprimible, sin biblioteca de PDF:** el backend arma cada renglón (`ProtocolSheetBuilder`) y el front lo muestra en `/protocolos/{número}/hoja`; para tener un PDF se elige "Guardar como PDF" en el diálogo del navegador. Cierra K13.
+- **Encabezado (Q7):** número, fecha, paciente, edad, médico, obra social y renglón libre.
+- **Prácticas de otros equipos:** en su lugar, en el orden del PDF, con "· otro equipo" (como el ejemplo de abajo).
+- **"Imprimir" registra la impresión** (`protocol_print`: versión, hora, puesto y un resumen del contenido). Si el contenido cambia después, la lista y el detalle avisan "cambió desde la impresión".
 
 ### 3.1 Contenido
 

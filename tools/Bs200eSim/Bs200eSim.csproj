@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Herramienta de consola que actúa como el BS-200E para probar el receptor sin el equipo (doc 11, H4b). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\LabMiddleware.Instruments.Bs200e\LabMiddleware.Instruments.Bs200e.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Los mocks viajan con la herramienta, así `scenario` funciona también en LABO-05 (H13). -->
+    <None Include="..\..\tests\mocks\bs200e\*.bin" Link="scenarios\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

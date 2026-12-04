@@ -151,6 +151,8 @@ sequenceDiagram
 
 **Recuperación.** Al iniciar, el sistema compara el diario con la base: todo mensaje del diario que no figure en la base se vuelve a procesar. El procesamiento es idempotente por (archivo de diario, posición). Así, si el proceso se cae entre el ACK y la base, no se pierde nada.
 
+**Implementado en H5b (03/12):** la "cola interna" es el diario mismo. `Bs200eJournalIngestion` (`Instruments.Bs200e/Ingestion`) lo lee cada 1 s y guarda lo nuevo con `IReceivedMessageStore`; al arrancar vuelve a recorrer todos los archivos y la base saltea lo que ya tiene (índice único por equipo, archivo y posición). Si la base no responde, reintenta cada 5 s desde el mismo lugar. Así el flujo normal, la recuperación y la puesta al día después de una caída son el mismo código, y el receptor no conoce ni espera a la ingesta.
+
 ## 5. Despliegue y red
 
 ### 5.1 Despliegue
@@ -236,7 +238,7 @@ flowchart LR
 | Decimales | Tipo `decimal` de .NET y `numeric` de PostgreSQL, conversión con cultura invariante | R24 | — |
 | API | ASP.NET Core en el mismo proceso: API REST (JSON) con contrato **OpenAPI** generado por ASP.NET Core y guardado en el repositorio | **[Decisión] D31** | Los valores de resultados viajan como **texto** ya formateado (más el número exacto como texto si hace falta), nunca como número de JavaScript (K28). Errores con el formato estándar de ASP.NET Core (`ProblemDetails`); conflicto de edición entre puestos como `409`. |
 | Front | **React + TypeScript con Vite**, en la carpeta `web/` del mismo repositorio. Se compila a archivos estáticos que la API sirve | **[Decisión] D31** | Componentes con **MUI** y tema blanco, gris y azul (**[Decisión] D32**, [07](07-interfaz-y-salida.md) §1.1). Node.js solo en la PC de desarrollo. |
-| Tiempo real | **SignalR** desde la API, solo con avisos chicos ("cambió el protocolo X"); el front vuelve a pedir los datos a la API | [Propuesta] | Si en H10 resulta innecesario, alcanza con consultar cada pocos segundos. Los datos nunca viajan por SignalR: la API REST es la única fuente. |
+| Tiempo real | **Consulta cada 5 s** desde el front (TanStack Query), y enseguida después de cada acción propia. SignalR quedó afuera | [Decisión] MATI, 03/12 (H10) | Con 4 puestos la carga es mínima. La API REST es la única fuente de datos. |
 | PDF entrada | PdfPig | [Decisión] | Licencia Apache 2.0. |
 | PDF salida | QuestPDF o equivalente | [Decisión] | Revisar licencia (D4). |
 | Registro técnico | Archivos de registro rotativos en el host | [Propuesta] | Separados del diario: el diario es dato, el registro es diagnóstico. |
@@ -247,7 +249,7 @@ Como la recepción y la API (que sirve el front) comparten proceso (D2):
 
 - El adaptador corre en su propio hilo de ejecución y no espera nada del núcleo.
 - Una excepción en el núcleo o la web no detiene al adaptador.
-- La cola interna tiene límite: si se llena, la recepción sigue escribiendo al diario y confirmando; el núcleo se pone al día leyendo el diario.
+- La cola interna tiene límite: si se llena, la recepción sigue escribiendo al diario y confirmando; el núcleo se pone al día leyendo el diario. **Desde H5b** no hay cola en memoria: el diario es la cola y la ingesta lo lee a su ritmo (§4), así que no hay nada que se llene.
 - Si en algún momento la web pesa o falla más de lo aceptable, el adaptador más el diario se separan como un servicio propio. La frontera ya es el diario, así que no se rehace nada.
 
 ## 7. Cómo crece

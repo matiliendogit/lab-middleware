@@ -22,6 +22,7 @@ Fuente técnica obligatoria: [`base_recepcion_BS-200E.md`](base_recepcion_BS-200
 | [09-mapeo-codigos-bs200e.md](09-mapeo-codigos-bs200e.md) | Códigos de las 46 pruebas configuradas en el BS-200E, variantes, calculadas e inconsistencias | Cargar el mapeo |
 | [10-documento-final.md](10-documento-final.md) | **Resumen consolidado**: qué hace el sistema, decisiones vigentes y pendientes | Empezar por acá |
 | [11-plan-de-implementacion.md](11-plan-de-implementacion.md) | Hitos H0 a H15, estructura del repositorio (.NET 10 + front React), despliegue y checklist de instalación | Construir e instalar |
+| [12-guia-instalacion-labo-05.md](12-guia-instalacion-labo-05.md) | Paso a paso en LABO-05: paquete, PostgreSQL, servicio, firewall, backup, prueba, paso al equipo, actualización y vuelta atrás | Instalar y operar |
 | [RESUMEN-CONTEXTO-PROYECTO.md](RESUMEN-CONTEXTO-PROYECTO.md) | Resumen compacto y autocontenido del proyecto | Pegarlo como contexto en otra conversación |
 
 **Por qué esta división.** Sigue la estructura sugerida con un solo ajuste: las preguntas abiertas para el laboratorio quedan juntas en el 01, junto al registro de decisiones, para que haya un solo lugar donde ver qué falta definir. La trazabilidad de R1 a R38 está completa en el 04 (aunque algunos requisitos se implementan en el 06 o el 07), porque la base es del BS-200E y conviene verificarla contra un único documento.

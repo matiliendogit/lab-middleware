@@ -2,6 +2,108 @@
 
 Es la parte que reemplaza la transcripción manual. La regla que gobierna todo: **el sistema asigna solo cuando no hay duda; en cualquier otro caso sugiere y espera al operador** (D11).
 
+## 0. Implementación (desde H8, 03/12)
+
+**Decisiones de MATI (03/12):**
+- **H8 en tres partes:**
+  - H8a: protocolos virtuales;
+  - H8b: muestras y asignación automática;
+  - H8c: sugerencias, apellido y calculadas.
+- **Escenarios de 08 §2.3 que se mueven:** el 9, el 10, el 11 y el 14 pasan a H9, porque necesitan ediciones; el 21 pasa a H12.
+- **Espera:** "esperando protocolo" pasa a "sin asignar" a las 2 h, configurable.
+- **Criterios de LDL y del calcio corregido:** son constantes del dominio, en una sola clase.
+- **Apellido que no coincide (§2.5):** cada palabra de 3 letras o más del texto extra tiene que estar en el paciente del PDF. No importan mayúsculas ni tildes, y se saltean DIL, los factores y habitaciones como `H12`.
+
+**Cómo corre.** `CrossWorker` (`Application/Cross`) hace una vuelta cada 5 s, como servicio aparte del receptor (R11). La base es la cola: cada vuelta procesa lo pendiente. Por eso el orden de llegada no importa (R16) y un reinicio retoma solo. Las reglas puras están en `Domain` (`Protocols/`, `Cross/`), y el acceso a datos en `CrossStore` (`Persistence`).
+
+**H8a, protocolos virtuales:** cada PDF aceptado sin procesar pasa por `ProtocolExpander` (`Domain/Protocols`), que lo convierte en un protocolo con sus determinaciones:
+- simple: una determinación;
+- panel: sus ítems, en el orden del catálogo;
+- panel sin ítems conocidos: una sola determinación;
+- administrativa: ninguna.
+
+Una determinación que ninguna prueba del mapeo produce queda `NotDoneByThisDevice`. Un código que no está en el catálogo queda `UnknownPractice`, con un caso abierto. Además:
+- **Reimpresiones (doc 05 §6):** se compara el pedido completo salvo la hora, porque no se sabe si es la hora de impresión. Si es igual, solo se registra el PDF. Si cambió, se abre un caso y el protocolo no se toca.
+- **PDF rechazado:** abre un caso con sus motivos.
+
+**H8b, muestras y asignación automática (03/12).** En cada vuelta, después de los protocolos:
+
+1. Los mensajes que no se pudieron interpretar abren un caso.
+2. Cada resultado nuevo va a su muestra, por la clave de R21. Al crear una muestra se abren sus casos:
+   - **grupo inconsistente:** el mismo `OBR-3` el **mismo día** (la fecha de `OBR-7`) con otra hora u otro `PID-5`. Otro día no cuenta, porque el número de muestra puede reiniciarse (P3) [Propuesta];
+   - **`PID-5` que no se puede usar solo:** sin protocolo, barra no reconocida, varios protocolos ambiguos o dilución sin factor. Más de 3 protocolos es solo un aviso.
+3. Cada resultado pendiente pasa por `CrossRules.Evaluate` (`Domain/Cross`), en este orden:
+   1. valor con problemas → caso;
+   2. mismos bytes que otro mensaje del mismo día → retransmisión probable;
+   3. código sin mapeo → sin asignar, con la sugerencia de ceros;
+   4. sin ningún protocolo → espera; a las 2 h, sin asignar;
+   5. varios protocolos (D26) → sin asignar, con propuesta y preselección solo si uno solo pide la prueba;
+   6. apellido que no coincide con el paciente del PDF (H8c) → sin asignar `SurnameMismatch`, con el protocolo preseleccionado;
+   7. variante inactiva (D22) → sin asignar;
+   8. determinación no pedida → sin asignar;
+   9. la determinación ya tenía resultado → se asigna igual y abre un caso `Duplicate`. Preselección (D25, D33, §6bis): la única dilución manual; si no hay, la única medida entre calculadas (la LDL directa contra la calculada); si no, ninguna. Si el caso ya estaba abierto, se suma el resultado;
+   10. dilución manual sola → se asigna y queda "dilución a confirmar";
+   11. calculada por el equipo que no cumple el criterio (H8c, §6bis) → se asigna y queda en revisión;
+   12. si no → asignación automática (D30).
+
+Los pasos 9, 10 y 11 dejan la determinación en revisión, así que en la hoja figura como pendiente.
+
+**Cuándo un caso se vuelve a evaluar solo.** Si después de un "protocolo no encontrado" o de un "varios protocolos" aparece uno de esos protocolos, el sistema cierra el caso (`Superseded`) y vuelve a cruzar el resultado. Así el orden de llegada no importa (R16). Los casos que ya tocó un operador no los cambia. Un duplicado reemplaza a los otros casos abiertos de la misma determinación ("dilución a confirmar", criterio de la LDL), porque ya muestra todos los resultados.
+
+**H8c, sugerencias, apellido y calculadas (03/12).**
+- **Sugerencias (§4):** un "protocolo no encontrado" lleva los protocolos con número parecido (`ProtocolNumberSimilarity`: un dígito distinto, dos vecinos invertidos, uno de más o de menos). Van ordenados sin pesos: primero el que coincide en apellido, después el que pide la prueba y no tiene resultado, y el resto por número. Cada una con sus motivos. Nunca se aplican solas.
+- **Apellido (§2.5):** `PatientNameMatcher`, con la regla de arriba. Las palabras del nombre del PDF se separan por espacio, coma o punto.
+- **Calculadas (§6bis):** `CalculatedTestRules`, con los criterios como constantes [Lab]. Se miran los valores de la misma muestra, de cualquier variante. Solo se comparan en mg/dL (lípidos) y g/dL (albúmina): con otra unidad, o si falta la TG o la albúmina, el caso es "no se pudo verificar" (`CalculatedCriteriaUnverifiable`), porque las unidades del equipo no se conocen todas (P-D4) [Propuesta].
+- Si la calculada llega antes que la TG o la albúmina, en otra vuelta del cruce, queda "no se pudo verificar". El operador lo resuelve en H9.
+
+**H9a, valores, revisión, auditoría y concurrencia (03/12).** Son acciones del backend (`Application/Editing`), sin pantallas todavía: H10 las expone.
+
+Decisiones de MATI (03/12):
+- **Marca:** toda elección entre duplicados lleva la marca única, también la LDL directa elegida sobre la calculada (§7).
+- **Operandos:** son constantes del código (`CalculatedOperands`), como los criterios de H8c:
+  - BI ← BT y BD;
+  - LDL calculada ← COL, TG y HDL;
+  - colesterol no HDL ← COL y HDL;
+  - calcio corregido ← CA y ALB;
+  - clearance ← creatinina de 24 h, creatinina en suero y diuresis;
+  - calcio iónico ← CA y proteínas totales. Las proteínas totales no tienen código en el equipo, así que hoy solo cuenta el CA.
+- **"Usar en ambos" (§3, D26):** no se hace por ahora.
+- **Valor tipeado:** se acepta coma o punto, pero uno solo (D21).
+
+Acciones:
+- **`ResultValueEditor`:**
+  - **factor**, a uno o varios resultados, todo o nada;
+  - **corrección**, que reemplaza al factor;
+  - **dudoso**, que se marca o se quita;
+  - **volver al original**.
+
+  Cada una es una versión nueva en `result_value_version`; el valor recibido no cambia.
+  - El factor tiene que ser mayor que 1 [Propuesta]. Con la dilución automática "desconocida" (hoy, siempre) se aplica con un aviso, y con "sí" se rechaza (§6.3).
+  - Aplicar el factor a un resultado de una muestra con DIL confirma su "dilución a confirmar".
+- **`ReviewActions`:**
+  - **elegir en un duplicado:** si el elegido es de una muestra con DIL sin factor, se aplica el propuesto;
+  - **confirmar una dilución**;
+  - **aceptar un aviso de calculada:** criterio, no aplica, no verificable u operando modificado.
+- **Operando modificado (§6bis):** si cambia el valor de un operando, cada calculada del mismo protocolo que depende de él y tiene resultado queda en revisión, con un caso `OperandModified`. Marcar dudoso no cuenta, porque el valor no cambia.
+- **Estado de la determinación:** sale de una sola regla (`DeterminationStatus`):
+  - sin resultado, pendiente;
+  - con un caso abierto, o con varios resultados sin elegir, en revisión;
+  - si no, recibida.
+- **Concurrencia (escenario 11):** cada acción manda la versión que vio el operador. Si otro puesto cambió lo mismo antes, no se guarda nada y la acción devuelve `Conflict` (H10 responde 409).
+- **Auditoría:** cada acción deja un evento en `audit_event`, con el antes y el después.
+
+**H9b, asignación a mano, descartes y protocolos (03/12).**
+- **`AssignmentActions`:**
+  - **Asignar un resultado a un protocolo:** usa `CrossRules.EvaluateManual`. El operador decide, así que no se miran el apellido, la variante inactiva, la retransmisión ni el valor. Pero la determinación sale del mapeo (regla 8): se rechaza un código sin mapeo o una prueba no pedida. Los duplicados, las diluciones y los criterios se tratan igual que en el cruce. Si el resultado ya estaba asignado, la asignación anterior queda no vigente (reasignar).
+  - **Asignar una muestra entera:** los que el protocolo no pide quedan en "sin asignar" con su caso, y el resultado informa cada uno. Se resuelven los casos de la muestra.
+  - **Desasignar:** la asignación queda no vigente y se abre un caso `UnassignedByOperator`.
+  - **Descartar un caso con motivo:** los casos de una determinación no se descartan, porque se resuelven eligiendo o aceptando.
+- **Lo que decidió el operador no lo deshace el cruce:** un resultado desasignado tiene su caso abierto, y uno descartado (o de una muestra descartada) no se vuelve a cruzar.
+- **`ProtocolActions`:**
+  - **Crear un protocolo a mano:** con el número (único, D27), la fecha, el paciente y las prácticas, expandidas como las de un PDF. Si después llega el PDF de ese número, se abre un caso y el protocolo no se cambia.
+  - **Editar el número o el paciente (escenario 10):** el original queda en `original_number`. Con un número nuevo, las asignaciones **automáticas** cuyo `PID-5` no lo trae se deshacen, y esos resultados vuelven al cruce. Los resultados que traen el número nuevo se cruzan en la vuelta siguiente (`number_set_at`). Las asignaciones manuales no se tocan, y editar el paciente no vuelve a cruzar nada.
+- **Fuera por ahora:** "usar en ambos" (D26) y "unir muestras" (doc 07 §2.3), que con D24 ya no hace falta.
+
 ## 1. Piezas
 
 | Pieza | Viene de | Clave |
