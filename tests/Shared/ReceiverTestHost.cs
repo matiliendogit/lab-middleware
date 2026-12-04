@@ -103,7 +103,9 @@ internal sealed class ReceiverTestHost : IAsyncDisposable
             return new JournalReadResult([], 0, 0);
         }
 
-        return JournalReader.Read(files.Single());
+        // Un archivo por día (AAAA-MM-DD.jsonl): el más nuevo es el de la sesión que se acaba de mandar.
+        string newest = files.Order(StringComparer.Ordinal).Last();
+        return JournalReader.Read(newest);
     }
 
     /// <summary>Lo recibido del equipo (mensajes y pedazos), sin las aperturas y cierres de conexión.</summary>

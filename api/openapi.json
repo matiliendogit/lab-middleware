@@ -2228,7 +2228,8 @@
           "pdfFolderPolledAt",
           "unassignedCount",
           "reviewCount",
-          "waitingCount"
+          "waitingCount",
+          "overdueCount"
         ],
         "type": "object",
         "properties": {
@@ -2275,6 +2276,10 @@
             "format": "int32"
           },
           "waitingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overdueCount": {
             "type": "integer",
             "format": "int32"
           }

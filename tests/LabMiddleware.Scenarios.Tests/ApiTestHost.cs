@@ -1,5 +1,6 @@
 using System.Net;
 using LabMiddleware.Host.Receiving;
+using LabMiddleware.Host.Retention;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -25,6 +26,7 @@ internal sealed class ApiTestHost : WebApplicationFactory<Program>
         typeof(Bs200eIngestionService),
         typeof(PdfFolderService),
         typeof(CrossService),
+        typeof(RetentionService),
     ];
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -32,6 +34,7 @@ internal sealed class ApiTestHost : WebApplicationFactory<Program>
         // Otro ambiente que Development: así no se leen los user secrets de la base de desarrollo.
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:LabMiddleware", DatabaseSetUp.Connections.App);
+        builder.UseSetting("ConnectionStrings:LabMiddlewarePurge", DatabaseSetUp.Connections.Purge);
 
         builder.ConfigureTestServices(services =>
         {
