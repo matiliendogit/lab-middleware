@@ -23,7 +23,7 @@ Estado: **el diseño alcanza para empezar la implementación.** Lo pendiente no 
 | PC host | LABO-05 por ahora (172.16.0.187); todo lo que depende de la PC va en configuración | D29 |
 | Equipo | BS-200E en PC-GEMATEC (172.16.0.113), cliente TCP al puerto 5150 | Base §2, [04](04-adaptador-bs200e.md) |
 | Web | **Front React + TypeScript (Vite)** separado, que consume una **API REST** de ASP.NET Core con contrato OpenAPI; la API sirve el front compilado desde el mismo servicio (D31, 01/12). En la LAN, hasta 4 puestos, sin usuarios. Componentes MUI con paleta blanco, gris y azul (D32) | D1, D12, D31, D32, [07](07-interfaz-y-salida.md) |
-| PDF | PdfPig para leer; QuestPDF o equivalente para generar (verificar licencia) | D4, [05](05-entrada-de-protocolos-pdf.md) |
+| PDF | PdfPig para leer; la hoja es una vista imprimible del navegador, sin biblioteca de PDF (03/12) | D4, [05](05-entrada-de-protocolos-pdf.md) |
 | Datos | Capa inmutable (bytes y lo recibido) y capa de interpretación editable con historial | D6, [03](03-modelo-de-datos.md) |
 | Fronteras | Adaptador por equipo, entrada de pedidos, núcleo, salidas | [02](02-arquitectura-general.md) §3 |
 
@@ -100,10 +100,10 @@ Numeración de [01](01-vision-alcance-decisiones.md) §3. Las tachadas o cerrada
 |---|---|
 | Unidades, decimales y redondeo de las pruebas que no están en los informes de ejemplo | Laboratorio, con la pantalla *Parámetr* del equipo (P-D4, P10 base) |
 | Verificar los códigos de práctica "sin verificar" (25 pruebas, ácido úrico 905 y CPK 190 incluidos; antes decía 18, pero no contaba las calculadas, las tipeadas, las 3 de LDL ni PCR GT LAB: corregido en H6, 03/12) | Se verifican solos con protocolos reales (D28) |
-| Licencia de QuestPDF | Antes del hito de la hoja (K13) |
+| ~~Licencia de QuestPDF~~ | **Cerrado (03/12):** la hoja se imprime desde el navegador, sin QuestPDF (K13, H11) |
 | Backups de PostgreSQL: destino (otro disco u otra PC) | Laboratorio (P-D5) |
 | Impresora | Laboratorio (Q10); no bloquea: se imprime desde el navegador |
-| Datos del paciente en la hoja | Propuesta por defecto: número, paciente, edad, fecha y renglón libre (Q7) |
+| ~~Datos del paciente en la hoja~~ | **Decisión de MATI (03/12):** número, fecha, paciente, edad, médico, obra social y renglón libre (Q7, H11) |
 | Rangos de referencia: no definidos y el equipo no los tiene; no se marca "fuera de rango" | Laboratorio (P-D9) |
 | Tiempo de "esperando protocolo" a "sin asignar" | Propuesta por defecto: 2 h ([06](06-cruce-y-asignacion.md) §3) |
 

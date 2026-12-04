@@ -362,6 +362,10 @@ Los nombres de este documento son conceptuales; en la base van en inglés y en s
   - en H8a referencia protocolo y PDF; los resultados, las muestras y la propuesta se suman en H8b (abajo).
 - **Permisos de estas tablas:** `lab_app` lee, inserta y modifica, pero no borra; `lab_purge` lee y borra.
 
+**Impresiones (H11, 03/12).**
+- **`protocol_print`** (`ProtocolPrint`, tabla nueva): una fila por impresión de la hoja con `protocol_id`, `version` (1, 2, 3…, única con el protocolo), `fingerprint` (resumen SHA-256 del contenido impreso), `printed_at` y `workstation`. El PDF no se guarda: se regenera (doc 07 §3.2).
+- **Permisos:** de solo agregado. `lab_app` lee e inserta; `lab_purge` lee y borra.
+
 **Muestras y asignaciones (H8b, 03/12).**
 
 | Doc 03 | Tabla | Qué cambia |

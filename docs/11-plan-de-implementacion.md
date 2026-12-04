@@ -70,7 +70,6 @@ lab-middleware/
 │  │                                 diario de solo agregado con escritura forzada a disco
 │  ├─ LabMiddleware.Orders.Pdf/      lector de protocolos (PdfPig) y sondeo de carpeta
 │  ├─ LabMiddleware.Persistence/     PostgreSQL (Npgsql + EF Core), migraciones, roles
-│  ├─ LabMiddleware.Reports/         hoja por protocolo (QuestPDF o alternativa)
 │  └─ LabMiddleware.Host/            ASP.NET Core (API REST, SignalR si hace falta,
 │                                    archivos del front en wwwroot) + servicio de Windows;
 │                                    arma todo, servicios en segundo plano, appsettings
@@ -99,7 +98,7 @@ lab-middleware/
 
 **Dependencias permitidas:** `Domain` no depende de nada. El front (`web/`) solo conoce la API (su contrato OpenAPI); no comparte código con .NET. `Application` depende de `Domain`. Los adaptadores, `Orders.Pdf`, `Persistence` y `Reports` dependen de `Application`. Solo `Host` conoce a todos. Así se cumple que el núcleo no conozca TCP, HL7 ni PDF ([02](02-arquitectura-general.md) §1).
 
-Se usan siete proyectos de código y no más: alcanza para mantener las fronteras sin construir de más (K11). **Decisión de MATI (02/12):** el contrato del adaptador vive en `Application` (es un puerto más) y el diario dentro de `Instruments.Bs200e`; cuando se sume un segundo equipo, el diario pasa a un proyecto propio para que lo compartan.
+Se usan seis proyectos de código y no más (eran siete: `LabMiddleware.Reports`, previsto para generar la hoja con QuestPDF, se quitó en H11 porque la hoja es una vista imprimible del navegador; sus reglas están en `Domain/Protocols`): alcanza para mantener las fronteras sin construir de más (K11). **Decisión de MATI (02/12):** el contrato del adaptador vive en `Application` (es un puerto más) y el diario dentro de `Instruments.Bs200e`; cuando se sume un segundo equipo, el diario pasa a un proyecto propio para que lo compartan.
 
 ## 3. Hitos
 
@@ -337,6 +336,14 @@ Se hace en dos partes, en este orden: primero la API (se prueba sola, sin front)
 - Hoja de 07 §3: orden del PDF, coma decimal, marca única, pendientes, PARCIAL, versión.
 - **Pruebas:** comparación de la hoja generada con una referencia aprobada para el protocolo 167541 ficticio.
 - **Terminado cuando:** MATI aprueba la hoja de referencia.
+- **H11. Resultado (03/12):** hoja como vista imprimible del navegador, sin QuestPDF (decisión de MATI: K13 cerrado).
+  - **Reglas** en `Domain/Protocols/ProtocolSheetBuilder` (regla 13): valor elegido o único, `*` si fue editado o es dudoso, "pend." para pendiente, en revisión o sin código (con varios resultados sin elegir, nunca adivina), "otro equipo" en su lugar, paneles con sus ítems con sangría, cuenta del PARCIAL y un resumen SHA-256 del contenido.
+  - **Impresiones:** tabla `protocol_print` (migración `AddProtocolPrint`, de solo agregado para `lab_app`), versión única por protocolo.
+  - **API:** `GET /api/protocols/{number}/sheet` (vista previa) y `POST /api/protocols/{number}/prints` (registra y devuelve la hoja con su versión). La lista suma `lastPrintedAt` y `changedSincePrint`. El detalle se lee con `ProtocolReader`, compartido con la hoja.
+  - **Front:** página de la hoja (sin colores; menú, barra de estado y botones ocultos al imprimir), botón "Hoja" y aviso "cambió desde la impresión" en el detalle, columna "Impreso" en la lista.
+  - **Proyecto `Reports` quitado** (estaba vacío).
+  - **Pruebas:** 4 de dominio (la hoja del 167541 contra la referencia de 07 §3.1, varios sin elegir, dudoso con marca, resumen) y 1 de API (versiones 1 y 2, aviso tras editar). En el navegador, con el Host real y el PDF de ejemplo: la hoja del 167541 y el registro de la impresión.
+  - **Falta:** que MATI apruebe la hoja en papel o PDF.
 
 ### H12. Retención y backups
 - Purga por jornada (D20) al inicio de cada jornada y al arrancar si quedó pendiente. Script de backup con `pg_dump` y tarea programada.
