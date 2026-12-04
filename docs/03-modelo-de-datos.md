@@ -328,7 +328,18 @@ Todo se conserva **al menos 24 h después de cerrada su jornada**, y como máxim
 | Pantallas | Por defecto muestran la jornada actual y la anterior. |
 | Controles de calidad | Misma regla por ahora. Cuando llegue la fase de controles internos, probablemente necesiten más retención (es su razón de ser). |
 
-**Observación crítica.** Una retención corta reduce el riesgo de privacidad, pero hace que un error detectado al día siguiente en el LIS ya no se pueda rastrear hasta los bytes del equipo. Si eso importa, conviene conservar el diario crudo (que pesa poco: ~300 bytes por resultado **[Hecho]**) más tiempo que la interpretación. Es decisión del usuario.
+**Observación crítica.** Una retención corta reduce el riesgo de privacidad, pero hace que un error detectado al día siguiente en el LIS ya no se pueda rastrear hasta los bytes del equipo. Si eso importa, conviene conservar el diario crudo (que pesa poco: ~300 bytes por resultado **[Hecho]**) más tiempo que la interpretación. Es decisión del usuario. **Decisión de MATI (03/12, H12):** el diario se purga con la misma regla que el resto.
+
+### Implementación (H12, 03/12)
+
+- **Dónde:** `Workday` (dominio) calcula la jornada y el límite; `RetentionPurge` y `PurgeSelector` (`Persistence`) deciden y borran con el rol `lab_purge` (`ConnectionStrings:LabMiddlewarePurge`); `RetentionService` (Host) la corre al arrancar y a cada `Retention:WorkdayStart` (appsettings, "07:00"). Repetirla no cambia nada, así que no guarda cuándo corrió la última.
+- **Última actividad, calculada al purgar** con las fechas que ya existen (no hay columnas `jornada_ultima_actividad`): creación y cambio de número del protocolo, asignaciones, llegada y versiones de sus resultados, reimpresiones del PDF, impresiones de la hoja y casos abiertos o cerrados sobre él.
+- **"Resuelto":** un resultado con asignación vigente o con un caso cerrado (por ejemplo, descartado). Lo demás (esperando protocolo, sin asignar, en revisión) nunca se borra y se cuenta en la barra de estado como "sin resolver de jornadas anteriores".
+- **Dos salvaguardas por cómo funciona la carga:**
+  - Al arrancar, la ingesta vuelve a cargar lo que está en el diario y no en la base (doc 02 §4). Por eso un mensaje se borra solo si se puede borrar **todo su archivo del diario** (uno por día), y el archivo se borra antes que las filas.
+  - El sondeo vuelve a tomar los PDF modificados en las últimas `MaxFileAgeHours`. Un PDF, y su protocolo, se borran solo cuando ya salieron de esa ventana.
+- **Orden de borrado** (sin cascadas): casos cerrados, impresiones, asignaciones, versiones, vínculos de muestras, documentos del protocolo, determinaciones, protocolos, muestras, resultados, controles, mensajes, conexiones, PDF y auditoría (salvo la del mapeo, que es configuración). Todo en una transacción.
+- **Registro:** cada corrida deja una línea con las filas borradas por tabla, los archivos y los vencidos sin resolver, sin datos de pacientes.
 
 ## 7. Implementación (desde H5a)
 

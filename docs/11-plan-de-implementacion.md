@@ -349,6 +349,13 @@ Se hace en dos partes, en este orden: primero la API (se prueba sola, sin front)
 - Purga por jornada (D20) al inicio de cada jornada y al arrancar si quedó pendiente. Script de backup con `pg_dump` y tarea programada.
 - **Pruebas:** reloj simulado: resultado de las 6:50 se conserva hasta la jornada D+2; lo sin asignar no se purga; restaurar un backup en una base vacía.
 - **Terminado cuando:** pasan las pruebas y el backup se restaura.
+- **H12. Resultado (03/12):**
+  - **Purga** como en doc 03 §6 (Implementación): `Workday`, `RetentionPurge` con `lab_purge`, `RetentionService` al arrancar y a las 7:00 (`Retention:WorkdayStart`). Un mensaje se borra solo con todo su archivo del diario, y un PDF solo fuera de la ventana del sondeo, porque si no se volverían a cargar.
+  - **Aviso:** `StatusDto.overdueCount` y un chip "Sin resolver de jornadas anteriores" en la barra de estado.
+  - **Backups:** `tools/deploy/Backup-LabDatabase.ps1` (`pg_dump -Fc` con `lab_owner`, borra los de más de 14 días solo después de un backup bueno), `Register-LabBackupTask.ps1` (tarea diaria a las 6:30, antes de la purga) y `Restore-LabDatabase.ps1` (`pg_restore` en una base vacía). La clave va en el `pgpass.conf` de la cuenta de la tarea.
+  - **Pruebas:** 5 de `Workday` (con `es-AR`) y 2 de escenario: se borra el día resuelto con su diario y su PDF, se conserva lo que espera protocolo, y una purga de algo reciente no borra nada. A mano: el Host purga al arrancar sin errores (se encontró y corrigió que Npgsql solo acepta UTC) y el backup de la base de desarrollo incluye datos y permisos.
+  - **Desarrollo:** el Host pide `ConnectionStrings:LabMiddlewarePurge` en user secrets (la cadena `purge` de `database.local.json`).
+  - **Falta:** que MATI restaure un backup en una base vacía (crearla pide la clave de `postgres`) y defina el destino de los backups (P-D5).
 
 ### H13. Empaquetado y despliegue en LABO-05 (sin el equipo)
 - En la PC de MATI: primero el front (`npm ci` y `npm run build` en `web/`, que deja los archivos en `wwwroot` del Host), después la publicación `self-contained` para `win-x64` (`dotnet publish src/LabMiddleware.Host -c Release -r win-x64 --self-contained`). Un script en `tools/deploy/` hace los dos pasos en orden, para no publicar nunca un front viejo. Scripts de instalación en `tools/deploy/` (§4).
@@ -389,12 +396,12 @@ El programa sí: la publicación `self-contained` incluye .NET y el front React 
 | 6 | Crear base y roles (dueño, aplicación y purga) con `tools/deploy/New-LabDatabase.ps1`; aplicar las migraciones con el rol dueño | El rol de aplicación no puede borrar en tablas inmutables |
 | 7 | Crear carpetas: `C:\LabMiddleware\app`, `diario`, `pdf-copias`, `logs`, `backups` | Existen y el servicio puede escribir |
 | 8 | Copiar la publicación `self-contained` a `app` (incluye el front compilado en `app\wwwroot`). **No** instalar Node.js, IIS ni otro servidor web | `LabMiddleware.Host.exe --version`; existe `app\wwwroot\index.html` |
-| 9 | Completar `appsettings.Production.json`: puerto del equipo (5150), IP autorizadas (172.16.0.113), ruta UNC de la carpeta de PDF, puerto web (por ejemplo 8080), cadena de conexión, hora de jornada (07:00) | Revisión del archivo |
+| 9 | Completar `appsettings.Production.json`: puerto del equipo (5150), IP autorizadas (172.16.0.113), ruta UNC de la carpeta de PDF, puerto web (por ejemplo 8080), cadenas de conexión de `lab_app` (`LabMiddleware`) y de `lab_purge` (`LabMiddlewarePurge`), hora de jornada (`Retention:WorkdayStart`, 07:00) | Revisión del archivo |
 | 10 | **Cuenta del servicio:** una cuenta de Windows con permiso de **lectura** sobre la carpeta compartida de PDF. La cuenta por defecto del sistema (LocalSystem) normalmente no puede leer carpetas de red | El servicio lista la carpeta (pantalla de estado) |
 | 11 | Registrar el **servicio de Windows**: inicio automático (retrasado), reinicio automático ante fallas | `sc.exe query`, reiniciar la PC y verificar |
 | 12 | **Firewall:** entrada TCP 5150 solo desde 172.16.0.113; entrada del puerto web solo desde la red de los puestos | Simulador desde otra PC rechazado en 5150; web accesible desde los puestos |
 | 13 | **Apagar ReceptorLis 2.1** y deshabilitar su inicio automático (en H14, no antes). Dejarlo instalado como vuelta atrás | Puerto 5150 libre antes de iniciar el middleware (`netstat -ano`) |
-| 14 | Backup diario con `pg_dump` como tarea programada, a otro disco o PC | Restauración de prueba |
+| 14 | Backup diario: `pgpass.conf` con la clave de `lab_owner` en la cuenta de la tarea y `tools/deploy/Register-LabBackupTask.ps1 -Destination <otro disco o PC>` | Restauración de prueba con `Restore-LabDatabase.ps1` en una base vacía |
 | 15 | Acceso directo a `http://LABO-05:8080` en los 4 puestos (navegador actual: Chrome o Edge) | Se abre la web en cada puesto y `http://LABO-05:8080/api/estado` responde |
 | 16 | Actualizaciones de Windows fuera del horario de trabajo | Configuración de Windows Update |
 
